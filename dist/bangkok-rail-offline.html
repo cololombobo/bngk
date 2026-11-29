@@ -473,6 +473,7 @@ html:has(.airport-guide[open]) { overflow: hidden; }
 .trip-details { margin-top: 9px; }
 .trip-details > summary { padding: 9px 4px; cursor: pointer; color: var(--pine); font-size: 12px; font-weight: 740; }
 .walk-step { border-left: 2px dashed #8c9e93; padding: 5px 0 5px 9px; margin: 3px 0 9px 7px; font-size: 11px; color: #4d6558; }
+.ferry-step { border-left-color: #236f7b; }
 .walk-step strong { display: block; margin-bottom: 2px; }
 .trip-via-note { color: #765724; font-size: 11px; margin: 7px 0; line-height: 1.45; }
 .place-editor .edit-place-name { color: var(--muted); margin: 0 0 16px; }
@@ -1990,6 +1991,7 @@ window.BangkokRiver = (() => {
 <script>
 /* OpenStreetMap contributors (ODbL), river centerline and pier coordinates.
  * https://www.openstreetmap.org/copyright
+ * Main river and western channel around Ko Kret: https://www.openstreetmap.org/relation/227317
  * Bang Na ferry coordinates: Bangkok Metropolitan Administration (CC BY).
  * https://data.go.th/en/dataset/pier
  */
@@ -2070,7 +2072,43 @@ window.BangkokRiverGeography = {
     "phra-samut-chedi": [13.597175, 100.586556],
   },
   approximate: ["watchariwong", "thua-pai"],
+  // Pedestrian approaches, from OpenStreetMap footways and their stairs.
+  footbridges: [
+    ["Rama VIII Bridge", [13.768304, 100.498273], [13.769779, 100.495406]], // way 176762384
+    ["Phra Pinklao Bridge", [13.760857, 100.491630], [13.763054, 100.490006]], // way 1471138893
+    ["Memorial Bridge", [13.741657, 100.497791], [13.737272, 100.496947]], // way 754202319
+    ["Saphan Taksin", [13.719281, 100.513125], [13.719794, 100.510981]], // way 1235466968
+  ],
+  // A land-side waypoint for the bend between Phra Samut Chedi and the naval museum.
+  shoreWaypoints: [
+    ["Suk Sawat Road", 13.563732, 100.572453],
+  ],
+  branches: [
+    [
+      13.914352, 100.490886, 13.914343, 100.486972, 13.914859, 100.484436, 13.917945, 100.475936,
+      13.918756, 100.472427, 13.918462, 100.470269, 13.917551, 100.468456, 13.916401, 100.467144,
+      13.914792, 100.466387, 13.913171, 100.466306, 13.912166, 100.466462, 13.910503, 100.466820,
+      13.908325, 100.467750, 13.905914, 100.469536, 13.904520, 100.470872, 13.902875, 100.472913,
+      13.901857, 100.474935, 13.901060, 100.477654, 13.900410, 100.485199, 13.900066, 100.486665,
+      13.899179, 100.488825,
+    ],
+  ],
   centerline: [
+    14.095442, 100.543172, 14.092414, 100.539258, 14.090430, 100.536007, 14.087138, 100.529438,
+    14.085832, 100.527638, 14.083640, 100.525610, 14.082175, 100.524737, 14.079105, 100.523872,
+    14.076775, 100.524035, 14.074696, 100.524627, 14.072822, 100.525407, 14.071108, 100.526467,
+    14.069994, 100.527511, 14.068019, 100.530010, 14.065266, 100.534848, 14.051487, 100.552944,
+    14.049790, 100.554222, 14.046616, 100.554943, 14.042020, 100.554564, 14.040434, 100.553591,
+    14.038440, 100.551622, 14.034966, 100.546781, 14.028885, 100.541983, 14.025747, 100.538487,
+    14.023296, 100.536655, 14.021255, 100.536205, 14.014950, 100.537266, 14.011070, 100.537369,
+    14.009506, 100.537685, 14.004707, 100.539385, 14.001706, 100.539874, 14.000392, 100.539793,
+    13.999078, 100.539418, 13.996808, 100.537906, 13.992121, 100.531414, 13.990445, 100.529503,
+    13.988053, 100.528078, 13.983578, 100.526708, 13.980745, 100.526479, 13.977455, 100.527123,
+    13.975859, 100.527761, 13.971856, 100.529740, 13.962048, 100.537132, 13.960605, 100.537952,
+    13.957647, 100.539101, 13.955787, 100.539376, 13.954396, 100.539181, 13.951745, 100.538316,
+    13.947770, 100.535189, 13.945630, 100.532353, 13.944207, 100.529381, 13.943486, 100.524222,
+    13.943976, 100.515834, 13.943887, 100.512296, 13.943525, 100.509859, 13.942335, 100.506835,
+    13.939753, 100.503906, 13.936261, 100.501809, 13.931006, 100.500296,
     13.925133, 100.499361, 13.921400, 100.498557, 13.919785, 100.497878, 13.918213, 100.496887,
     13.917607, 100.496263, 13.916334, 100.494951, 13.915095, 100.492944, 13.914352, 100.490886,
     13.913828, 100.491112, 13.913451, 100.491201, 13.913027, 100.491165, 13.912665, 100.491186,
@@ -2130,6 +2168,33 @@ window.BangkokRiverGeography = {
     13.704769, 100.497732, 13.704153, 100.496681, 13.702700, 100.494310, 13.702465, 100.493968,
     13.701379, 100.492631, 13.700917, 100.492210, 13.699694, 100.491231, 13.698826, 100.490649,
     13.697683, 100.490131, 13.696615, 100.489878, 13.695781, 100.489840, 13.695324, 100.489915,
+    13.693285, 100.490553, 13.691928, 100.491270, 13.691048, 100.492051, 13.688978, 100.495195,
+    13.687654, 100.497655, 13.686330, 100.502023, 13.685334, 100.510359, 13.684290, 100.514387,
+    13.683049, 100.516604, 13.680085, 100.520594, 13.675050, 100.526478, 13.671611, 100.531074,
+    13.670322, 100.533497, 13.669708, 100.535156, 13.669147, 100.537916, 13.669088, 100.539152,
+    13.669629, 100.542484, 13.670377, 100.544483, 13.671666, 100.546686, 13.673379, 100.548319,
+    13.675834, 100.549987, 13.677164, 100.550640, 13.680870, 100.551799, 13.686241, 100.552539,
+    13.688375, 100.552574, 13.698830, 100.551356, 13.700629, 100.551469, 13.702398, 100.551972,
+    13.703878, 100.552830, 13.704619, 100.553460, 13.705596, 100.554952, 13.706136, 100.556453,
+    13.706348, 100.557734, 13.706400, 100.559932, 13.706034, 100.562351, 13.704171, 100.567867,
+    13.701894, 100.574009, 13.699109, 100.580181, 13.696863, 100.583413, 13.694220, 100.586095,
+    13.690042, 100.588549, 13.688945, 100.588917, 13.686874, 100.589243, 13.684190, 100.589125,
+    13.679752, 100.587328, 13.676025, 100.584871, 13.669198, 100.579342, 13.663725, 100.574247,
+    13.660389, 100.570471, 13.657711, 100.566485, 13.656923, 100.564921, 13.656308, 100.563258,
+    13.655836, 100.560934, 13.655714, 100.558945, 13.656258, 100.554688, 13.658041, 100.549919,
+    13.660065, 100.545543, 13.660593, 100.543769, 13.660823, 100.542144, 13.660587, 100.539279,
+    13.660138, 100.538293, 13.659373, 100.537326, 13.658486, 100.536560, 13.655850, 100.535138,
+    13.652180, 100.534033, 13.649856, 100.533945, 13.645413, 100.534451, 13.640445, 100.535470,
+    13.635630, 100.537471, 13.630431, 100.540180, 13.628472, 100.541458, 13.623945, 100.545491,
+    13.618565, 100.551273, 13.617238, 100.553045, 13.613817, 100.559054, 13.611945, 100.563165,
+    13.611361, 100.565306, 13.610561, 100.571110, 13.610463, 100.573558, 13.610757, 100.581053,
+    13.610018, 100.585816, 13.609388, 100.587523, 13.608450, 100.589211, 13.607376, 100.590295,
+    13.605361, 100.591508, 13.603622, 100.592129, 13.601745, 100.592494, 13.599722, 100.592623,
+    13.597511, 100.592490, 13.594831, 100.591958, 13.590516, 100.590541, 13.586464, 100.588245,
+    13.580634, 100.583780, 13.577468, 100.581068, 13.574649, 100.579067, 13.572299, 100.577852,
+    13.568409, 100.576698, 13.565535, 100.576305, 13.562105, 100.576358, 13.560082, 100.576838,
+    13.556891, 100.578019, 13.554496, 100.579468, 13.552051, 100.581508, 13.549270, 100.584821,
+    13.542163, 100.594549,
   ],
 };
 
@@ -2293,8 +2358,8 @@ window.BangkokTiles={
   }
 
   function addTransfer(a, b, walking) {
-    a.edges.push({ type: "transfer", to: b, walking, minutes: walking + b.run.wait });
-    b.edges.push({ type: "transfer", to: a, walking, minutes: walking + a.run.wait });
+    a.edges.push({ type: "transfer", to: b, minutes: walking });
+    b.edges.push({ type: "transfer", to: a, minutes: walking });
   }
 
   for (const [code, platforms] of nodesByStation) {
@@ -2381,7 +2446,7 @@ window.BangkokTiles={
     const legs = [];
     const stopCodes = new Set([from, to]);
     let stops = 0;
-    for (const { node, edge } of edges) {
+    for (const [index, { node, edge }] of edges.entries()) {
       const start = node.station;
       const finish = edge.to.station;
       stopCodes.add(finish.code);
@@ -2393,7 +2458,8 @@ window.BangkokTiles={
           fromLine: node.run.line,
           toLine: edge.to.run.line,
           toRun: edge.to.run.id,
-          walking: edge.walking
+          walking: edge.minutes,
+          changesTrain: stops > 0 && edges[index + 1]?.edge.type === "ride"
         });
         continue;
       }
@@ -2415,46 +2481,53 @@ window.BangkokTiles={
       leg.segments.push(edge.segment);
       stops += 1;
     }
-    if (stops === 0) minutes = edges.reduce((sum, step) => sum + step.edge.walking, 0);
     return { from, to, minutes, transfers, stops, stopCodes, legs };
   }
 
+  // Walking before the first ride and walking after alighting have different boarding costs.
+  const beforeFirstRide = 0;
+  const riding = 1;
+  const afterRide = 2;
+  const statesPerPlatform = 3;
   const routeTrees = new Map();
 
   // Reuse one search per origin and criterion when scoring waypoint detours.
   function routesFrom(from, criterion) {
     const key = `${criterion}/${from}`;
     if (routeTrees.has(key)) return routeTrees.get(key);
-    const costs = Array(nodes.length).fill(null);
-    const parents = Array(nodes.length).fill(null);
-    const settled = new Uint8Array(nodes.length);
+    const stateCount = nodes.length * statesPerPlatform;
+    const costs = Array(stateCount).fill(null);
+    const parents = Array(stateCount).fill(null);
+    const settled = new Uint8Array(stateCount);
     const destinations = new Map();
     for (const node of nodesByStation.get(from)) {
-      costs[node.id] = { minutes: node.run.wait, transfers: 0, riding: false, walking: 0 };
+      costs[node.id * statesPerPlatform + beforeFirstRide] = { minutes: 0, transfers: 0 };
     }
 
-    for (let count = 0; count < nodes.length; count += 1) {
+    while (true) {
       let best = -1;
-      for (let id = 0; id < nodes.length; id += 1) {
+      for (let id = 0; id < stateCount; id += 1) {
         if (!settled[id] && costs[id] && (best < 0 || isBetter(costs[id], costs[best], criterion))) best = id;
       }
       if (best < 0) break;
-      const node = nodes[best];
+      const node = nodes[Math.floor(best / statesPerPlatform)];
+      const state = best % statesPerPlatform;
       const cost = costs[best];
       if (!destinations.has(node.station.code)) destinations.set(node.station.code, best);
       settled[best] = 1;
       for (const edge of node.edges) {
-        const id = edge.to.id;
+        const ride = edge.type === "ride";
+        const nextState = ride ? riding : state === beforeFirstRide ? beforeFirstRide : afterRide;
+        const id = edge.to.id * statesPerPlatform + nextState;
         if (settled[id]) continue;
+        const boarding = ride && state !== riding;
         const next = {
-          minutes: cost.minutes + edge.minutes,
-          transfers: cost.transfers + Number(edge.type === "transfer"),
-          riding: cost.riding || edge.type === "ride",
-          walking: cost.walking + (edge.walking ?? 0)
+          minutes: cost.minutes + edge.minutes + (boarding ? node.run.wait : 0),
+          transfers: cost.transfers + Number(boarding && state === afterRide)
         };
         if (!costs[id] || isBetter(next, costs[id], criterion)) {
           costs[id] = next;
-          parents[id] = { node, edge };
+          parents[id] = { node, edge, previous: best };
         }
       }
     }
@@ -2468,7 +2541,7 @@ window.BangkokTiles={
     if (from === to) return { minutes: 0, transfers: 0 };
     const { costs, destinations } = routesFrom(from, criterion);
     const cost = costs[destinations.get(to)];
-    return cost ? { minutes: cost.riding ? cost.minutes : cost.walking, transfers: cost.transfers } : null;
+    return cost ? { ...cost } : null;
   }
 
   function findRoute(from, to, { criterion = "fastest" } = {}) {
@@ -2477,7 +2550,7 @@ window.BangkokTiles={
     if (from === to) return summarize(from, to, [], 0, 0);
     const { parents, destinations } = routesFrom(from, criterion);
     const path = [];
-    for (let id = destinations.get(to); parents[id]; id = parents[id].node.id) {
+    for (let id = destinations.get(to); parents[id]; id = parents[id].previous) {
       path.push(parents[id]);
     }
     return summarize(from, to, path.reverse(), cost.minutes, cost.transfers);
@@ -2876,15 +2949,17 @@ window.BangkokPlacesData = [
     minutes: place.minutes ?? tagById.get(place.category).minutes
   }));
   const placeById = new Map(places.map(place => [place.id, place]));
-  const defaults = new Map(places.map(place => [place.id, { stars: place.stars ?? 0, personal: Boolean(place.personal) }]));
-  const storageKey = "bangkok-rail-place-notes-v1";
-  const annotations = new Map();
+  const defaults = new Map(places.map(place => [place.id, {
+    stars: place.stars ?? 0, personal: Boolean(place.personal), color: place.color ?? "", note: place.personalNote ?? ""
+  }]));
+  const legacyStorageKey = "bangkok-rail-place-notes-v1";
+  const annotationKeyPrefix = "bangkok-rail-place-note-v2:";
 
   function applyAnnotation(place, values) {
     const original = defaults.get(place.id);
     place.stars = values.stars ?? original.stars;
-    place.color = values.color ?? "";
-    place.personalNote = values.note ?? "";
+    place.color = values.color ?? original.color;
+    place.personalNote = values.note ?? original.note;
     place.personal = original.personal || Object.keys(values).length > 0;
   }
 
@@ -2898,28 +2973,47 @@ window.BangkokPlacesData = [
     return result;
   }
 
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
-    for (const [id, value] of Object.entries(saved)) {
-      const place = placeById.get(id);
-      if (!place || !value || typeof value !== "object") continue;
-      const clean = sanitizeAnnotation(place, value);
-      annotations.set(id, clean);
-      applyAnnotation(place, clean);
+  function readRecord(text) {
+    try {
+      const record = JSON.parse(text);
+      if (record && typeof record === "object" && !Array.isArray(record)) return record;
+    } catch {
+      // A damaged record should leave the other saved marks usable.
     }
+    return {};
+  }
+
+  function loadAnnotations() {
+    const legacy = readRecord(localStorage.getItem(legacyStorageKey));
+    for (const place of places) {
+      const saved = localStorage.getItem(annotationKeyPrefix + place.id);
+      const record = saved === null ? legacy[place.id] ?? {} : readRecord(saved);
+      applyAnnotation(place, sanitizeAnnotation(place, record));
+    }
+  }
+
+  try {
+    loadAnnotations();
   } catch {
     // Browsing the catalog also works when storage is unavailable.
   }
 
   function saveAnnotation(place, values) {
     const changes = sanitizeAnnotation(place, values);
-    const updated = new Map(annotations);
-    if (Object.keys(changes).length) updated.set(place.id, changes);
-    else updated.delete(place.id);
-    localStorage.setItem(storageKey, JSON.stringify(Object.fromEntries(updated)));
-    annotations.clear();
-    for (const [id, record] of updated) annotations.set(id, record);
+    // An empty record overrides a mark the user cleared from the legacy storage.
+    localStorage.setItem(annotationKeyPrefix + place.id, JSON.stringify(changes));
     applyAnnotation(place, changes);
+  }
+
+  function syncAnnotations(event) {
+    if (event.key !== null && event.key !== legacyStorageKey && !event.key.startsWith(annotationKeyPrefix)) return false;
+    try {
+      if (event.storageArea !== localStorage) return false;
+      loadAnnotations();
+      return true;
+    } catch {
+      return false;
+    }
   }
   const dateFormat = new Intl.DateTimeFormat("en", {
     timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit"
@@ -2978,7 +3072,142 @@ window.BangkokPlacesData = [
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.lat + "," + place.lng)}`;
   }
 
-  window.BangkokPlaces = { places, tags, tagById, placeById, searchPlaces, onMap, canVisit, matchesTag, today, mapsLink, saveAnnotation };
+  window.BangkokPlaces = {
+    places, tags, tagById, placeById, searchPlaces, onMap, canVisit, matchesTag, today, mapsLink, saveAnnotation, syncAnnotations
+  };
+})();
+
+</script>
+<script>
+"use strict";
+
+(function loadWalkingRoutes() {
+  const { distanceMeters } = window.BangkokRail;
+  const { piers, crossings } = window.BangkokRiver;
+  const { coordinates, centerline, branches, footbridges, shoreWaypoints } = window.BangkokRiverGeography;
+  const pierPoints = new Map(Object.entries(coordinates).map(([id, [lat, lng]]) => [
+    id, { ...piers[id], lat, lng, isPier: true }
+  ]));
+  const barriers = [];
+  for (const path of [centerline, ...branches]) {
+    for (let i = 0; i + 3 < path.length; i += 2) {
+      const a = { lat: path[i], lng: path[i + 1] };
+      const b = { lat: path[i + 2], lng: path[i + 3] };
+      barriers.push({ a, b,
+        south: Math.min(a.lat, b.lat), north: Math.max(a.lat, b.lat),
+        west: Math.min(a.lng, b.lng), east: Math.max(a.lng, b.lng)
+      });
+    }
+  }
+
+  function side(a, b, p) {
+    return (b.lng - a.lng) * (p.lat - a.lat) - (b.lat - a.lat) * (p.lng - a.lng);
+  }
+
+  function crossesRiver(from, to) {
+    const south = Math.min(from.lat, to.lat);
+    const north = Math.max(from.lat, to.lat);
+    const west = Math.min(from.lng, to.lng);
+    const east = Math.max(from.lng, to.lng);
+    return barriers.some(segment => {
+      if (north < segment.south || south > segment.north || east < segment.west || west > segment.east) return false;
+      const { a, b } = segment;
+      return side(from, to, a) * side(from, to, b) <= 0 && side(a, b, from) * side(a, b, to) <= 0;
+    });
+  }
+
+  function walkBetween(from, to) {
+    const distance = distanceMeters(from, to);
+    return { from, to, type: "walk", minutes: distance < 25 ? 0 : Math.max(1, distance * 1.25 / 75) };
+  }
+
+  const crossingLegs = crossings.filter(([, , warning]) => !warning).map(([a, b]) => {
+    const from = pierPoints.get(a);
+    const to = pierPoints.get(b);
+    // Estimate waiting, boarding and travel when a ferry timetable is unavailable.
+    return { from, to, type: "ferry", minutes: 8 + Math.max(3, distanceMeters(from, to) / 120) };
+  });
+  for (const [name, [aLat, aLng], [bLat, bLng]] of footbridges) {
+    const from = { name, lat: aLat, lng: aLng };
+    const to = { name, lat: bLat, lng: bLng };
+    crossingLegs.push({ ...walkBetween(from, to), bridge: name });
+  }
+
+  const approaches = new Set(crossingLegs.flatMap(leg => [leg.from, leg.to]));
+  const points = [...approaches, ...shoreWaypoints.map(([name, lat, lng]) => ({ name, lat, lng }))];
+  const pointIndex = new Map(points.map((point, index) => [point, index]));
+  const connections = points.map((from, i) => points.map((to, j) =>
+    i !== j && !crossesRiver(from, to) ? walkBetween(from, to) : null));
+  for (const leg of crossingLegs) {
+    const from = pointIndex.get(leg.from);
+    const to = pointIndex.get(leg.to);
+    connections[from][to] = leg;
+    connections[to][from] = { ...leg, from: leg.to, to: leg.from };
+  }
+
+  // Precompute travel between crossing approaches, including routes around river bends.
+  const times = connections.map((row, i) => row.map((leg, j) => i === j ? 0 : leg?.minutes ?? Infinity));
+  const nextHop = connections.map(row => row.map((leg, index) => leg ? index : -1));
+  for (let via = 0; via < points.length; via += 1) {
+    for (let from = 0; from < points.length; from += 1) {
+      if (!Number.isFinite(times[from][via])) continue;
+      for (let to = 0; to < points.length; to += 1) {
+        const minutes = times[from][via] + times[via][to];
+        if (minutes + 1e-7 < times[from][to]) {
+          times[from][to] = minutes;
+          nextHop[from][to] = nextHop[from][via];
+        }
+      }
+    }
+  }
+
+  const accessCache = new WeakMap();
+
+  function crossingAccess(point) {
+    if (!accessCache.has(point)) {
+      const entries = points.flatMap((approach, index) => crossesRiver(point, approach) ? [] : [
+        { index, leg: walkBetween(point, approach) }
+      ]).sort((a, b) => a.leg.minutes - b.leg.minutes);
+      accessCache.set(point, entries);
+    }
+    return accessCache.get(point);
+  }
+
+  function findFootRoute(from, to, limit = Infinity) {
+    if (!crossesRiver(from, to)) {
+      const leg = walkBetween(from, to);
+      return leg.minutes <= limit ? { minutes: leg.minutes, legs: leg.minutes ? [leg] : [] } : null;
+    }
+
+    let best;
+    let bestMinutes = limit;
+    const exits = crossingAccess(to);
+    for (const entry of crossingAccess(from)) {
+      if (entry.leg.minutes > bestMinutes) break;
+      for (const exit of exits) {
+        const walking = entry.leg.minutes + exit.leg.minutes;
+        if (walking > bestMinutes) break;
+        const minutes = walking + times[entry.index][exit.index];
+        if (Number.isFinite(minutes) && minutes <= bestMinutes && (!best || minutes < bestMinutes)) {
+          best = { entry, exit };
+          bestMinutes = minutes;
+        }
+      }
+    }
+    if (!best) return null;
+
+    const { entry, exit } = best;
+    const legs = [entry.leg];
+    for (let at = entry.index; at !== exit.index;) {
+      const next = nextHop[at][exit.index];
+      legs.push(connections[at][next]);
+      at = next;
+    }
+    legs.push({ ...exit.leg, from: exit.leg.to, to: exit.leg.from });
+    return { minutes: bestMinutes, legs: legs.filter(leg => leg.minutes > 0) };
+  }
+
+  window.BangkokWalking = { findFootRoute };
 })();
 
 </script>
@@ -2986,45 +3215,49 @@ window.BangkokPlacesData = [
 "use strict";
 
 (function loadOutings() {
-  const { stations, distanceMeters, findRoute, estimateRoute } = window.BangkokRail;
+  const { stations, stationByCode, findRoute, estimateRoute } = window.BangkokRail;
   const { places, canVisit, matchesTag, onMap, today } = window.BangkokPlaces;
+  const { findFootRoute } = window.BangkokWalking;
   const accessCache = new WeakMap();
   const pointId = point => point.code ?? point.id;
-
-  function walkBetween(from, to) {
-    const distance = distanceMeters(from, to);
-    return { from, to, type: "walk", minutes: distance < 25 ? 0 : Math.max(1, distance * 1.25 / 75) };
-  }
+  const unreachable = { minutes: Infinity };
 
   function stationAccess(point) {
-    if (point.code) return [{ station: point, minutes: 0 }];
+    if (point.code) return [{ station: point, minutes: 0, legs: [] }];
     if (!accessCache.has(point)) {
       const nearby = stations
-        .map(station => ({ station, minutes: walkBetween(point, station).minutes }))
+        .flatMap(station => {
+          const access = findFootRoute(point, station, 34);
+          return access ? [{ station, ...access }] : [];
+        })
         .sort((a, b) => a.minutes - b.minutes);
-      accessCache.set(point, nearby.filter(access => access.minutes <= 34).slice(0, 3));
+      accessCache.set(point, nearby.slice(0, 3));
     }
     return accessCache.get(point);
   }
 
   function chooseTravel(from, to, criterion) {
-    if (pointId(from) === pointId(to)) return { minutes: 0 };
+    if (pointId(from) === pointId(to)) return { minutes: 0, legs: [] };
     if (from.code && to.code) {
-      return { ...estimateRoute(from.code, to.code, criterion), board: from, leave: to };
+      const rail = estimateRoute(from.code, to.code, criterion);
+      return rail ? { ...rail, entry: stationAccess(from)[0], exit: stationAccess(to)[0] } : null;
     }
-    let best = walkBetween(from, to);
+    const foot = findFootRoute(from, to);
+    let bestRide;
     for (const entry of stationAccess(from)) {
       for (const exit of stationAccess(to)) {
         if (entry.station.code === exit.station.code) continue;
         const rail = estimateRoute(entry.station.code, exit.station.code, criterion);
         if (!rail) continue;
         const minutes = entry.minutes + rail.minutes + exit.minutes;
-        if (minutes < best.minutes) {
-          best = { minutes, board: entry.station, leave: exit.station };
+        if (minutes >= (foot?.minutes ?? Infinity)) continue;
+        const compareTransfers = criterion === "fewest-transfers" && rail.transfers !== bestRide?.transfers;
+        if (!bestRide || (compareTransfers ? rail.transfers < bestRide.transfers : minutes < bestRide.minutes)) {
+          bestRide = { minutes, transfers: rail.transfers, entry, exit };
         }
       }
     }
-    return best;
+    return bestRide ?? foot;
   }
 
   function bestInsertion(order, point, travel) {
@@ -3058,6 +3291,7 @@ window.BangkokPlacesData = [
       });
       if (!interests) return null;
       const extra = bestInsertion(initial.order, place, travel).extra;
+      if (!Number.isFinite(extra)) return null;
       const value = 2 + Number(Boolean(place.personal)) + (place.stars ?? 0);
       return { place, interests, value, rank: Math.max(1, extra) / value };
     }).filter(Boolean).sort((a, b) => a.rank - b.rank);
@@ -3104,6 +3338,7 @@ window.BangkokPlacesData = [
     while (remaining.length) {
       const choices = remaining.map(place => ({ place, ...bestInsertion(state.order, place, travel) }));
       const best = choices.reduce((a, b) => a.extra <= b.extra ? a : b);
+      if (!Number.isFinite(best.extra)) return null;
       state = { order: withPlace(state.order, best.place, best.position), minutes: state.minutes + best.extra };
       remaining.splice(remaining.indexOf(best.place), 1);
     }
@@ -3115,13 +3350,15 @@ window.BangkokPlacesData = [
     const travelCache = new Map();
     const travel = (a, b) => {
       const key = `${pointId(a)}|${pointId(b)}`;
-      if (!travelCache.has(key)) travelCache.set(key, chooseTravel(a, b, criterion));
+      if (!travelCache.has(key)) travelCache.set(key, chooseTravel(a, b, criterion) ?? unreachable);
       return travelCache.get(key);
     };
     const direct = travel(from, to);
+    if (!Number.isFinite(direct.minutes)) return null;
     const pins = [...new Set(required)].filter(place =>
       onMap(place) && canVisit(place, day) && place !== from && place !== to);
     const initial = arrangeRequired(from, to, pins, travel, direct.minutes);
+    if (!initial) return null;
     initial.interests = 0;
     initial.value = 0;
     tags.forEach((tag, index) => {
@@ -3138,27 +3375,25 @@ window.BangkokPlacesData = [
     let stops = 0;
     let transfers = 0;
 
-    function addWalk(a, b) {
-      const leg = walkBetween(a, b);
-      if (leg.minutes > 0) legs.push(leg);
-    }
-
     for (let i = 1; i < order.length; i += 1) {
       const a = order[i - 1];
       const b = order[i];
       if (a.code) stationCodes.add(a.code);
       if (b.code) stationCodes.add(b.code);
       const choice = travel(a, b);
-      if (choice.board) {
-        addWalk(a, choice.board);
-        const rail = findRoute(choice.board.code, choice.leave.code, { criterion });
-        legs.push(...rail.legs);
+      if (choice.entry) {
+        const { entry, exit } = choice;
+        const rail = findRoute(entry.station.code, exit.station.code, { criterion });
+        legs.push(...entry.legs, ...rail.legs);
         rail.stopCodes.forEach(code => stationCodes.add(code));
         stops += rail.stops;
         transfers += rail.transfers;
-        addWalk(choice.leave, b);
+        for (let index = exit.legs.length - 1; index >= 0; index -= 1) {
+          const leg = exit.legs[index];
+          legs.push({ ...leg, from: leg.to, to: leg.from });
+        }
       } else {
-        addWalk(a, b);
+        legs.push(...choice.legs);
       }
       if (i < order.length - 1) legs.push({ type: "visit", place: b, index: i });
     }
@@ -3166,7 +3401,8 @@ window.BangkokPlacesData = [
     return {
       from: pointId(from), to: pointId(to), legs, minutes, stops, transfers,
       stopCodes: stationCodes, visits,
-      points: [...order, ...[...stationCodes].map(code => window.BangkokRail.stationByCode.get(code))],
+      points: [...new Set([...order, ...[...stationCodes].map(code => stationByCode.get(code)),
+        ...legs.flatMap(leg => leg.from ? [leg.from, leg.to] : [])])],
       extraMinutes: Math.max(0, minutes - direct.minutes),
       overBudget: initial.minutes > maxMinutes + 1e-7,
       missingTags: tags.filter(tag => !visits.some(place => matchesTag(place, tag, day)))
@@ -3307,6 +3543,7 @@ window.BangkokPlacesData = [
       this.onView = onView;
       this.tileCache = new WeakMap();
       this.pendingTiles = new Set();
+      this.tileRetries = new Map();
       this.detailTiles = new Map();
       this.embeddedTiles = document.getElementById("offline-map-tiles");
       this.pointers = new Map();
@@ -3328,6 +3565,10 @@ window.BangkokPlacesData = [
       this.resize();
       this.bindGestures();
       new ResizeObserver(() => this.resize()).observe(this.container);
+      window.addEventListener("online", () => {
+        this.tileRetries.clear();
+        this.requestDraw();
+      });
     }
 
     resize() {
@@ -3464,19 +3705,29 @@ window.BangkokPlacesData = [
         }
         return;
       }
+      if (this.tileRetries.get(key)?.waiting) return;
       this.pendingTiles.add(key);
       const script = document.createElement("script");
       script.src = `map/${key}.js`;
-      script.onload = () => {
+      const finish = () => {
         this.pendingTiles.delete(key);
         script.remove();
-        this.rememberDetailTile(key);
+        if (baseTiles[key]) {
+          this.tileRetries.delete(key);
+          this.rememberDetailTile(key);
+          return;
+        }
+        const attempts = Math.min((this.tileRetries.get(key)?.attempts ?? 0) + 1, 6);
+        const retry = { attempts, waiting: true };
+        this.tileRetries.set(key, retry);
+        setTimeout(() => {
+          if (this.tileRetries.get(key) !== retry) return;
+          retry.waiting = false;
+          this.requestDraw();
+        }, Math.min(30000, 1000 * 2 ** (attempts - 1)));
       };
-      script.onerror = () => {
-        this.pendingTiles.delete(key);
-        index.delete(file);
-        script.remove();
-      };
+      script.onload = finish;
+      script.onerror = finish;
       document.head.append(script);
     }
 
@@ -3740,7 +3991,7 @@ window.BangkokPlacesData = [
       }
     }
 
-    connector(from, to, emphasized) {
+    connector(from, to, emphasized, color = emphasized ? "#536559" : "#7b8a80") {
       const a = this.pointScreen(from);
       const b = this.pointScreen(to);
       if (Math.hypot(a.x - b.x, a.y - b.y) < 5) return;
@@ -3752,7 +4003,7 @@ window.BangkokPlacesData = [
       ctx.lineWidth = emphasized ? 5 : 3.5;
       ctx.stroke();
       ctx.setLineDash(emphasized ? [4, 5] : [2.5, 3]);
-      ctx.strokeStyle = emphasized ? "#536559" : "#7b8a80";
+      ctx.strokeStyle = color;
       ctx.lineWidth = emphasized ? 2.2 : 1.4;
       ctx.stroke();
       ctx.setLineDash([]);
@@ -3994,6 +4245,9 @@ window.BangkokPlacesData = [
       ];
       this.routeLines();
       this.drawRiverLines();
+      for (const leg of this.route?.legs ?? []) {
+        if (leg.type === "ferry") this.connector(leg.from, leg.to, true, "#236f7b");
+      }
       this.drawStations();
       this.drawPiers();
       this.drawPlaces();
@@ -4158,7 +4412,7 @@ window.BangkokPlacesData = [
 
 (function startPlanner() {
   const { lines, stations, stationByCode, searchStations, nearestStation } = window.BangkokRail;
-  const { tags, tagById, placeById, searchPlaces, onMap, canVisit, today, mapsLink, saveAnnotation } = window.BangkokPlaces;
+  const { tags, tagById, placeById, searchPlaces, onMap, canVisit, today, mapsLink, saveAnnotation, syncAnnotations } = window.BangkokPlaces;
   const { planTrip, pointId } = window.BangkokOutings;
   const { lines: riverLines, crossings, shuttles } = window.BangkokRiver;
   const byId = id => document.getElementById(id);
@@ -4351,15 +4605,19 @@ window.BangkokPlacesData = [
     current.scrollIntoView({ block: "nearest" });
   }
 
-  function setEndpoint(key, code, focusMap = false) {
-    endpoints[key] = code;
-    const field = fields.find(field => field.key === key);
+  function assignEndpoint(field, code) {
+    endpoints[field.key] = code;
     const point = pointById(code);
     field.input.value = point?.name ?? "";
     field.clear.hidden = !field.input.value;
     hideOptions(field);
-    setError();
     if (pinned.delete(point)) renderVia();
+    return point;
+  }
+
+  function setEndpoint(key, code, focusMap = false) {
+    const point = assignEndpoint(fields.find(field => field.key === key), code);
+    setError();
     resetItinerary();
     if (route) {
       fitRoute();
@@ -4590,24 +4848,21 @@ window.BangkokPlacesData = [
   }
 
   function buildRoute({ scroll = true } = {}) {
-    for (const field of fields) {
-      const code = resolveEndpoint(field);
-      if (!code) {
-        const end = field.key === "from" ? "отправления" : "назначения";
-        setError(`Выберите точку ${end} из списка или на карте.`, field.key);
-        field.input.focus();
-        renderOptions(field);
-        return false;
-      }
-      endpoints[field.key] = code;
-      field.input.value = pointById(code).name;
-      field.clear.hidden = false;
-      hideOptions(field);
+    const codes = fields.map(resolveEndpoint);
+    const missing = codes.indexOf(null);
+    if (missing !== -1) {
+      const field = fields[missing];
+      const end = field.key === "from" ? "отправления" : "назначения";
+      setError(`Выберите точку ${end} из списка или на карте.`, field.key);
+      field.input.focus();
+      renderOptions(field);
+      return false;
     }
-    if (endpoints.from === endpoints.to) {
+    if (codes[0] === codes[1]) {
       setError("Выберите разные точки начала и конца маршрута.", "to");
       return false;
     }
+    fields.forEach((field, index) => assignEndpoint(field, codes[index]));
     refreshRoute();
     if (!route) {
       setError("Между выбранными точками маршрут не найден.");
@@ -4679,7 +4934,7 @@ window.BangkokPlacesData = [
         : `${name} → ${leg.to.name}`;
     }
     return `<li class="transfer-step">
-      <div>${icon("transfer")}<strong>${route.stops ? "Пересадка" : "Пеший переход"}</strong><span>· около ${leg.walking} мин пешком</span></div>
+      <div>${icon("transfer")}<strong>${leg.changesTrain ? "Пересадка" : "Пеший переход"}</strong><span>· около ${leg.walking} мин пешком</span></div>
       <p>${escapeText(name)}</p>
     </li>`;
   }
@@ -4702,11 +4957,17 @@ window.BangkokPlacesData = [
     if (leg.type === "ride") return renderRide(leg);
     if (leg.type === "transfer") return renderTransfer(leg);
     if (leg.type === "visit") return `<li>${renderVisitCard(leg.place, leg.index)}</li>`;
+    if (leg.type === "ferry") return `<li class="walk-step ferry-step">
+      <strong>Переправа · ≈ ${timeText(leg.minutes)} с ожиданием</strong>
+      <span>${escapeText(leg.from.name)} → ${escapeText(leg.to.name)}</span>
+      <a href="${riverPage}?pier=${encodeURIComponent(leg.from.id)}" class="text-button">Причал на схеме</a>
+    </li>`;
+    const pointName = point => escapeText(point.isPier ? `Причал ${point.name}` : point.name);
     const origin = encodeURIComponent(leg.from.lat + "," + leg.from.lng);
     const destination = encodeURIComponent(leg.to.lat + "," + leg.to.lng);
     const directions = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=walking`;
-    return `<li class="walk-step"><strong>Пешком · ≈ ${timeText(leg.minutes)}</strong>
-      <span>${escapeText(leg.from.name)} → ${escapeText(leg.to.name)}</span>
+    return `<li class="walk-step"><strong>${leg.bridge ? "Пешком по мосту" : "Пешком"} · ≈ ${timeText(leg.minutes)}</strong>
+      <span>${leg.bridge ? escapeText(leg.bridge) : `${pointName(leg.from)} → ${pointName(leg.to)}`}</span>
       <a href="${directions}" target="_blank" rel="noopener" class="text-button">Путь пешком</a>
     </li>`;
   }
@@ -4716,6 +4977,7 @@ window.BangkokPlacesData = [
     const stops = `${route.stops} ${plural(route.stops, "остановка", "остановки", "остановок")}`;
     const transfers = `${route.transfers} ${plural(route.transfers, "пересадка", "пересадки", "пересадок")}`;
     const count = route.visits.length;
+    const hasFerry = route.legs.some(leg => leg.type === "ferry");
     const tour = count ? `<span>${icon("pin")}${count} ${plural(count, "место", "места", "мест")}</span>` : "";
     const details = `<ol class="trip-steps">${route.legs.map(renderLeg).join("")}</ol>`;
     const missing = route.missingTags.map(tag => `«${tagById.get(tag).label}»`).join(", ");
@@ -4727,9 +4989,11 @@ window.BangkokPlacesData = [
       <div class="trip-summary" aria-live="polite">
         <span>${icon("clock")}<b>${times}</b></span>
         ${count ? `${tour}<span>+ ${timeText(route.extraMinutes)} к поездке</span>`
-          : route.stops ? `<span>${icon("train")}${stops}</span><span>${icon("transfer")}${transfers}</span>` : "<span>Пешком</span>"}
+          : route.stops ? `<span>${icon("train")}${stops}</span><span>${icon("transfer")}${transfers}</span>`
+          : `<span>${hasFerry ? "Пешком и на пароме" : "Пешком"}</span>`}
+        ${hasFerry && (count || route.stops) ? "<span>С переправой</span>" : ""}
       </div>
-      <p class="trip-note">${count ? "Время включает ожидание поездов, пешие участки и посещения." : "Примерное время с ожиданием и переходами"}</p>
+      <p class="trip-note">${count ? "Время включает дорогу, ожидание и посещения." : "Примерное время с ожиданием и переходами"}</p>
       ${note ? `<p class="trip-via-note">${escapeText(note)}</p>` : ""}
       ${count ? `<ol class="visit-list">${route.visits.map((place, index) => `<li>${renderVisitCard(place, index + 1)}</li>`).join("")}</ol>` : ""}
       ${route.stops ? `
@@ -4737,7 +5001,7 @@ window.BangkokPlacesData = [
         <button aria-pressed="${criterion === "fastest"}" data-criterion="fastest" type="button">Быстрее</button>
         <button aria-pressed="${criterion === "fewest-transfers"}" data-criterion="fewest-transfers" type="button">Меньше пересадок</button>
       </div>` : ""}
-      ${count ? `<details class="trip-details"><summary>Поезда и пешие участки</summary>${details}</details>` : details}`;
+      ${count ? `<details class="trip-details"><summary>Участки маршрута</summary>${details}</details>` : details}`;
   }
 
   itinerary.addEventListener("click", event => {
@@ -4779,18 +5043,20 @@ window.BangkokPlacesData = [
 
   function updateTrip(fit = false) {
     refreshRoute();
-    if (route && !itinerary.hidden) renderItinerary();
+    if (!itinerary.hidden) {
+      if (route) renderItinerary();
+      else itinerary.innerHTML = '<p class="form-error" role="status">Маршрут с выбранными точками не найден.</p>';
+    }
     if (route && fit) fitRoute();
   }
 
   function togglePin(place) {
-    if (!onMap(place) || !canVisit(place)) return;
-    if (Object.values(endpoints).includes(place.id)) {
-      notify("Это место уже выбрано как начало или конец.");
-      return;
-    }
-    if (pinned.has(place)) pinned.delete(place);
-    else {
+    if (!pinned.delete(place)) {
+      if (!onMap(place) || !canVisit(place)) return;
+      if (Object.values(endpoints).includes(place.id)) {
+        notify("Это место уже выбрано как начало или конец.");
+        return;
+      }
       pinned.add(place);
       viaSettings.open = true;
       notify("Остановка добавлена в маршрут.");
@@ -4958,6 +5224,16 @@ window.BangkokPlacesData = [
     renderEditorChoices();
   });
   byId("edit-close").addEventListener("click", closeEditor);
+
+  function renderAnnotations() {
+    updateTrip();
+    if (catalogOpen) renderCatalog();
+    if (selectedPoint && stationCard.querySelector('[data-action="edit"]')) showPoint(selectedPoint);
+  }
+
+  window.addEventListener("storage", event => {
+    if (syncAnnotations(event)) renderAnnotations();
+  });
   byId("edit-place-form").addEventListener("submit", event => {
     event.preventDefault();
     try {
@@ -4969,9 +5245,7 @@ window.BangkokPlacesData = [
       return;
     }
     closeEditor();
-    updateTrip();
-    if (catalogOpen) renderCatalog();
-    if (selectedPoint === editing) showPoint(editing);
+    renderAnnotations();
     notify("Отметки сохранены.");
   });
 

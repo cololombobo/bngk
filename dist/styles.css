@@ -464,6 +464,7 @@ html:has(.airport-guide[open]) { overflow: hidden; }
 .trip-details { margin-top: 9px; }
 .trip-details > summary { padding: 9px 4px; cursor: pointer; color: var(--pine); font-size: 12px; font-weight: 740; }
 .walk-step { border-left: 2px dashed #8c9e93; padding: 5px 0 5px 9px; margin: 3px 0 9px 7px; font-size: 11px; color: #4d6558; }
+.ferry-step { border-left-color: #236f7b; }
 .walk-step strong { display: block; margin-bottom: 2px; }
 .trip-via-note { color: #765724; font-size: 11px; margin: 7px 0; line-height: 1.45; }
 .place-editor .edit-place-name { color: var(--muted); margin: 0 0 16px; }

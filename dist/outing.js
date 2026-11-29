@@ -1,45 +1,49 @@
 "use strict";
 
 (function loadOutings() {
-  const { stations, distanceMeters, findRoute, estimateRoute } = window.BangkokRail;
+  const { stations, stationByCode, findRoute, estimateRoute } = window.BangkokRail;
   const { places, canVisit, matchesTag, onMap, today } = window.BangkokPlaces;
+  const { findFootRoute } = window.BangkokWalking;
   const accessCache = new WeakMap();
   const pointId = point => point.code ?? point.id;
-
-  function walkBetween(from, to) {
-    const distance = distanceMeters(from, to);
-    return { from, to, type: "walk", minutes: distance < 25 ? 0 : Math.max(1, distance * 1.25 / 75) };
-  }
+  const unreachable = { minutes: Infinity };
 
   function stationAccess(point) {
-    if (point.code) return [{ station: point, minutes: 0 }];
+    if (point.code) return [{ station: point, minutes: 0, legs: [] }];
     if (!accessCache.has(point)) {
       const nearby = stations
-        .map(station => ({ station, minutes: walkBetween(point, station).minutes }))
+        .flatMap(station => {
+          const access = findFootRoute(point, station, 34);
+          return access ? [{ station, ...access }] : [];
+        })
         .sort((a, b) => a.minutes - b.minutes);
-      accessCache.set(point, nearby.filter(access => access.minutes <= 34).slice(0, 3));
+      accessCache.set(point, nearby.slice(0, 3));
     }
     return accessCache.get(point);
   }
 
   function chooseTravel(from, to, criterion) {
-    if (pointId(from) === pointId(to)) return { minutes: 0 };
+    if (pointId(from) === pointId(to)) return { minutes: 0, legs: [] };
     if (from.code && to.code) {
-      return { ...estimateRoute(from.code, to.code, criterion), board: from, leave: to };
+      const rail = estimateRoute(from.code, to.code, criterion);
+      return rail ? { ...rail, entry: stationAccess(from)[0], exit: stationAccess(to)[0] } : null;
     }
-    let best = walkBetween(from, to);
+    const foot = findFootRoute(from, to);
+    let bestRide;
     for (const entry of stationAccess(from)) {
       for (const exit of stationAccess(to)) {
         if (entry.station.code === exit.station.code) continue;
         const rail = estimateRoute(entry.station.code, exit.station.code, criterion);
         if (!rail) continue;
         const minutes = entry.minutes + rail.minutes + exit.minutes;
-        if (minutes < best.minutes) {
-          best = { minutes, board: entry.station, leave: exit.station };
+        if (minutes >= (foot?.minutes ?? Infinity)) continue;
+        const compareTransfers = criterion === "fewest-transfers" && rail.transfers !== bestRide?.transfers;
+        if (!bestRide || (compareTransfers ? rail.transfers < bestRide.transfers : minutes < bestRide.minutes)) {
+          bestRide = { minutes, transfers: rail.transfers, entry, exit };
         }
       }
     }
-    return best;
+    return bestRide ?? foot;
   }
 
   function bestInsertion(order, point, travel) {
@@ -73,6 +77,7 @@
       });
       if (!interests) return null;
       const extra = bestInsertion(initial.order, place, travel).extra;
+      if (!Number.isFinite(extra)) return null;
       const value = 2 + Number(Boolean(place.personal)) + (place.stars ?? 0);
       return { place, interests, value, rank: Math.max(1, extra) / value };
     }).filter(Boolean).sort((a, b) => a.rank - b.rank);
@@ -119,6 +124,7 @@
     while (remaining.length) {
       const choices = remaining.map(place => ({ place, ...bestInsertion(state.order, place, travel) }));
       const best = choices.reduce((a, b) => a.extra <= b.extra ? a : b);
+      if (!Number.isFinite(best.extra)) return null;
       state = { order: withPlace(state.order, best.place, best.position), minutes: state.minutes + best.extra };
       remaining.splice(remaining.indexOf(best.place), 1);
     }
@@ -130,13 +136,15 @@
     const travelCache = new Map();
     const travel = (a, b) => {
       const key = `${pointId(a)}|${pointId(b)}`;
-      if (!travelCache.has(key)) travelCache.set(key, chooseTravel(a, b, criterion));
+      if (!travelCache.has(key)) travelCache.set(key, chooseTravel(a, b, criterion) ?? unreachable);
       return travelCache.get(key);
     };
     const direct = travel(from, to);
+    if (!Number.isFinite(direct.minutes)) return null;
     const pins = [...new Set(required)].filter(place =>
       onMap(place) && canVisit(place, day) && place !== from && place !== to);
     const initial = arrangeRequired(from, to, pins, travel, direct.minutes);
+    if (!initial) return null;
     initial.interests = 0;
     initial.value = 0;
     tags.forEach((tag, index) => {
@@ -153,27 +161,25 @@
     let stops = 0;
     let transfers = 0;
 
-    function addWalk(a, b) {
-      const leg = walkBetween(a, b);
-      if (leg.minutes > 0) legs.push(leg);
-    }
-
     for (let i = 1; i < order.length; i += 1) {
       const a = order[i - 1];
       const b = order[i];
       if (a.code) stationCodes.add(a.code);
       if (b.code) stationCodes.add(b.code);
       const choice = travel(a, b);
-      if (choice.board) {
-        addWalk(a, choice.board);
-        const rail = findRoute(choice.board.code, choice.leave.code, { criterion });
-        legs.push(...rail.legs);
+      if (choice.entry) {
+        const { entry, exit } = choice;
+        const rail = findRoute(entry.station.code, exit.station.code, { criterion });
+        legs.push(...entry.legs, ...rail.legs);
         rail.stopCodes.forEach(code => stationCodes.add(code));
         stops += rail.stops;
         transfers += rail.transfers;
-        addWalk(choice.leave, b);
+        for (let index = exit.legs.length - 1; index >= 0; index -= 1) {
+          const leg = exit.legs[index];
+          legs.push({ ...leg, from: leg.to, to: leg.from });
+        }
       } else {
-        addWalk(a, b);
+        legs.push(...choice.legs);
       }
       if (i < order.length - 1) legs.push({ type: "visit", place: b, index: i });
     }
@@ -181,7 +187,8 @@
     return {
       from: pointId(from), to: pointId(to), legs, minutes, stops, transfers,
       stopCodes: stationCodes, visits,
-      points: [...order, ...[...stationCodes].map(code => window.BangkokRail.stationByCode.get(code))],
+      points: [...new Set([...order, ...[...stationCodes].map(code => stationByCode.get(code)),
+        ...legs.flatMap(leg => leg.from ? [leg.from, leg.to] : [])])],
       extraMinutes: Math.max(0, minutes - direct.minutes),
       overBudget: initial.minutes > maxMinutes + 1e-7,
       missingTags: tags.filter(tag => !visits.some(place => matchesTag(place, tag, day)))

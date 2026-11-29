@@ -19,15 +19,17 @@
     minutes: place.minutes ?? tagById.get(place.category).minutes
   }));
   const placeById = new Map(places.map(place => [place.id, place]));
-  const defaults = new Map(places.map(place => [place.id, { stars: place.stars ?? 0, personal: Boolean(place.personal) }]));
-  const storageKey = "bangkok-rail-place-notes-v1";
-  const annotations = new Map();
+  const defaults = new Map(places.map(place => [place.id, {
+    stars: place.stars ?? 0, personal: Boolean(place.personal), color: place.color ?? "", note: place.personalNote ?? ""
+  }]));
+  const legacyStorageKey = "bangkok-rail-place-notes-v1";
+  const annotationKeyPrefix = "bangkok-rail-place-note-v2:";
 
   function applyAnnotation(place, values) {
     const original = defaults.get(place.id);
     place.stars = values.stars ?? original.stars;
-    place.color = values.color ?? "";
-    place.personalNote = values.note ?? "";
+    place.color = values.color ?? original.color;
+    place.personalNote = values.note ?? original.note;
     place.personal = original.personal || Object.keys(values).length > 0;
   }
 
@@ -41,28 +43,47 @@
     return result;
   }
 
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
-    for (const [id, value] of Object.entries(saved)) {
-      const place = placeById.get(id);
-      if (!place || !value || typeof value !== "object") continue;
-      const clean = sanitizeAnnotation(place, value);
-      annotations.set(id, clean);
-      applyAnnotation(place, clean);
+  function readRecord(text) {
+    try {
+      const record = JSON.parse(text);
+      if (record && typeof record === "object" && !Array.isArray(record)) return record;
+    } catch {
+      // A damaged record should leave the other saved marks usable.
     }
+    return {};
+  }
+
+  function loadAnnotations() {
+    const legacy = readRecord(localStorage.getItem(legacyStorageKey));
+    for (const place of places) {
+      const saved = localStorage.getItem(annotationKeyPrefix + place.id);
+      const record = saved === null ? legacy[place.id] ?? {} : readRecord(saved);
+      applyAnnotation(place, sanitizeAnnotation(place, record));
+    }
+  }
+
+  try {
+    loadAnnotations();
   } catch {
     // Browsing the catalog also works when storage is unavailable.
   }
 
   function saveAnnotation(place, values) {
     const changes = sanitizeAnnotation(place, values);
-    const updated = new Map(annotations);
-    if (Object.keys(changes).length) updated.set(place.id, changes);
-    else updated.delete(place.id);
-    localStorage.setItem(storageKey, JSON.stringify(Object.fromEntries(updated)));
-    annotations.clear();
-    for (const [id, record] of updated) annotations.set(id, record);
+    // An empty record overrides a mark the user cleared from the legacy storage.
+    localStorage.setItem(annotationKeyPrefix + place.id, JSON.stringify(changes));
     applyAnnotation(place, changes);
+  }
+
+  function syncAnnotations(event) {
+    if (event.key !== null && event.key !== legacyStorageKey && !event.key.startsWith(annotationKeyPrefix)) return false;
+    try {
+      if (event.storageArea !== localStorage) return false;
+      loadAnnotations();
+      return true;
+    } catch {
+      return false;
+    }
   }
   const dateFormat = new Intl.DateTimeFormat("en", {
     timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit"
@@ -121,5 +142,7 @@
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.lat + "," + place.lng)}`;
   }
 
-  window.BangkokPlaces = { places, tags, tagById, placeById, searchPlaces, onMap, canVisit, matchesTag, today, mapsLink, saveAnnotation };
+  window.BangkokPlaces = {
+    places, tags, tagById, placeById, searchPlaces, onMap, canVisit, matchesTag, today, mapsLink, saveAnnotation, syncAnnotations
+  };
 })();

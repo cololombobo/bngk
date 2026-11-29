@@ -36,8 +36,8 @@
   }
 
   function addTransfer(a, b, walking) {
-    a.edges.push({ type: "transfer", to: b, walking, minutes: walking + b.run.wait });
-    b.edges.push({ type: "transfer", to: a, walking, minutes: walking + a.run.wait });
+    a.edges.push({ type: "transfer", to: b, minutes: walking });
+    b.edges.push({ type: "transfer", to: a, minutes: walking });
   }
 
   for (const [code, platforms] of nodesByStation) {
@@ -124,7 +124,7 @@
     const legs = [];
     const stopCodes = new Set([from, to]);
     let stops = 0;
-    for (const { node, edge } of edges) {
+    for (const [index, { node, edge }] of edges.entries()) {
       const start = node.station;
       const finish = edge.to.station;
       stopCodes.add(finish.code);
@@ -136,7 +136,8 @@
           fromLine: node.run.line,
           toLine: edge.to.run.line,
           toRun: edge.to.run.id,
-          walking: edge.walking
+          walking: edge.minutes,
+          changesTrain: stops > 0 && edges[index + 1]?.edge.type === "ride"
         });
         continue;
       }
@@ -158,46 +159,53 @@
       leg.segments.push(edge.segment);
       stops += 1;
     }
-    if (stops === 0) minutes = edges.reduce((sum, step) => sum + step.edge.walking, 0);
     return { from, to, minutes, transfers, stops, stopCodes, legs };
   }
 
+  // Walking before the first ride and walking after alighting have different boarding costs.
+  const beforeFirstRide = 0;
+  const riding = 1;
+  const afterRide = 2;
+  const statesPerPlatform = 3;
   const routeTrees = new Map();
 
   // Reuse one search per origin and criterion when scoring waypoint detours.
   function routesFrom(from, criterion) {
     const key = `${criterion}/${from}`;
     if (routeTrees.has(key)) return routeTrees.get(key);
-    const costs = Array(nodes.length).fill(null);
-    const parents = Array(nodes.length).fill(null);
-    const settled = new Uint8Array(nodes.length);
+    const stateCount = nodes.length * statesPerPlatform;
+    const costs = Array(stateCount).fill(null);
+    const parents = Array(stateCount).fill(null);
+    const settled = new Uint8Array(stateCount);
     const destinations = new Map();
     for (const node of nodesByStation.get(from)) {
-      costs[node.id] = { minutes: node.run.wait, transfers: 0, riding: false, walking: 0 };
+      costs[node.id * statesPerPlatform + beforeFirstRide] = { minutes: 0, transfers: 0 };
     }
 
-    for (let count = 0; count < nodes.length; count += 1) {
+    while (true) {
       let best = -1;
-      for (let id = 0; id < nodes.length; id += 1) {
+      for (let id = 0; id < stateCount; id += 1) {
         if (!settled[id] && costs[id] && (best < 0 || isBetter(costs[id], costs[best], criterion))) best = id;
       }
       if (best < 0) break;
-      const node = nodes[best];
+      const node = nodes[Math.floor(best / statesPerPlatform)];
+      const state = best % statesPerPlatform;
       const cost = costs[best];
       if (!destinations.has(node.station.code)) destinations.set(node.station.code, best);
       settled[best] = 1;
       for (const edge of node.edges) {
-        const id = edge.to.id;
+        const ride = edge.type === "ride";
+        const nextState = ride ? riding : state === beforeFirstRide ? beforeFirstRide : afterRide;
+        const id = edge.to.id * statesPerPlatform + nextState;
         if (settled[id]) continue;
+        const boarding = ride && state !== riding;
         const next = {
-          minutes: cost.minutes + edge.minutes,
-          transfers: cost.transfers + Number(edge.type === "transfer"),
-          riding: cost.riding || edge.type === "ride",
-          walking: cost.walking + (edge.walking ?? 0)
+          minutes: cost.minutes + edge.minutes + (boarding ? node.run.wait : 0),
+          transfers: cost.transfers + Number(boarding && state === afterRide)
         };
         if (!costs[id] || isBetter(next, costs[id], criterion)) {
           costs[id] = next;
-          parents[id] = { node, edge };
+          parents[id] = { node, edge, previous: best };
         }
       }
     }
@@ -211,7 +219,7 @@
     if (from === to) return { minutes: 0, transfers: 0 };
     const { costs, destinations } = routesFrom(from, criterion);
     const cost = costs[destinations.get(to)];
-    return cost ? { minutes: cost.riding ? cost.minutes : cost.walking, transfers: cost.transfers } : null;
+    return cost ? { ...cost } : null;
   }
 
   function findRoute(from, to, { criterion = "fastest" } = {}) {
@@ -220,7 +228,7 @@
     if (from === to) return summarize(from, to, [], 0, 0);
     const { parents, destinations } = routesFrom(from, criterion);
     const path = [];
-    for (let id = destinations.get(to); parents[id]; id = parents[id].node.id) {
+    for (let id = destinations.get(to); parents[id]; id = parents[id].previous) {
       path.push(parents[id]);
     }
     return summarize(from, to, path.reverse(), cost.minutes, cost.transfers);

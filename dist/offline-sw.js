@@ -16,6 +16,27 @@ self.addEventListener("activate", event => {
   event.waitUntil(self.clients.claim());
 });
 
+async function loadPage(request, bundleName) {
+  let response;
+  let networkError;
+  try {
+    response = await fetch(request);
+    if (response.status < 500) return response;
+  } catch (error) {
+    networkError = error;
+  }
+
+  try {
+    const bundle = new URL(bundleName, appRoot).href;
+    const copy = await caches.match(bundle, { cacheName }) ?? await caches.match(bundle, { cacheName: previousCache });
+    if (copy) return copy;
+  } catch {
+    // A storage failure should preserve the original network result.
+  }
+  if (response) return response;
+  throw networkError;
+}
+
 self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.mode !== "navigate" || request.method !== "GET") return;
@@ -24,10 +45,5 @@ self.addEventListener("fetch", event => {
   const path = url.pathname.slice(appRoot.pathname.length).replace(/\.html$/, "");
   const page = pages.find(item => item.paths.includes(path));
   if (!page) return;
-  event.respondWith(fetch(request).catch(async error => {
-    const bundle = new URL(page.bundle, appRoot).href;
-    const copy = await caches.match(bundle, { cacheName }) ?? await caches.match(bundle, { cacheName: previousCache });
-    if (copy) return copy;
-    throw error;
-  }));
+  event.respondWith(loadPage(request, page.bundle));
 });

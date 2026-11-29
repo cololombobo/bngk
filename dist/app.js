@@ -2,7 +2,7 @@
 
 (function startPlanner() {
   const { lines, stations, stationByCode, searchStations, nearestStation } = window.BangkokRail;
-  const { tags, tagById, placeById, searchPlaces, onMap, canVisit, today, mapsLink, saveAnnotation } = window.BangkokPlaces;
+  const { tags, tagById, placeById, searchPlaces, onMap, canVisit, today, mapsLink, saveAnnotation, syncAnnotations } = window.BangkokPlaces;
   const { planTrip, pointId } = window.BangkokOutings;
   const { lines: riverLines, crossings, shuttles } = window.BangkokRiver;
   const byId = id => document.getElementById(id);
@@ -195,15 +195,19 @@
     current.scrollIntoView({ block: "nearest" });
   }
 
-  function setEndpoint(key, code, focusMap = false) {
-    endpoints[key] = code;
-    const field = fields.find(field => field.key === key);
+  function assignEndpoint(field, code) {
+    endpoints[field.key] = code;
     const point = pointById(code);
     field.input.value = point?.name ?? "";
     field.clear.hidden = !field.input.value;
     hideOptions(field);
-    setError();
     if (pinned.delete(point)) renderVia();
+    return point;
+  }
+
+  function setEndpoint(key, code, focusMap = false) {
+    const point = assignEndpoint(fields.find(field => field.key === key), code);
+    setError();
     resetItinerary();
     if (route) {
       fitRoute();
@@ -434,24 +438,21 @@
   }
 
   function buildRoute({ scroll = true } = {}) {
-    for (const field of fields) {
-      const code = resolveEndpoint(field);
-      if (!code) {
-        const end = field.key === "from" ? "отправления" : "назначения";
-        setError(`Выберите точку ${end} из списка или на карте.`, field.key);
-        field.input.focus();
-        renderOptions(field);
-        return false;
-      }
-      endpoints[field.key] = code;
-      field.input.value = pointById(code).name;
-      field.clear.hidden = false;
-      hideOptions(field);
+    const codes = fields.map(resolveEndpoint);
+    const missing = codes.indexOf(null);
+    if (missing !== -1) {
+      const field = fields[missing];
+      const end = field.key === "from" ? "отправления" : "назначения";
+      setError(`Выберите точку ${end} из списка или на карте.`, field.key);
+      field.input.focus();
+      renderOptions(field);
+      return false;
     }
-    if (endpoints.from === endpoints.to) {
+    if (codes[0] === codes[1]) {
       setError("Выберите разные точки начала и конца маршрута.", "to");
       return false;
     }
+    fields.forEach((field, index) => assignEndpoint(field, codes[index]));
     refreshRoute();
     if (!route) {
       setError("Между выбранными точками маршрут не найден.");
@@ -523,7 +524,7 @@
         : `${name} → ${leg.to.name}`;
     }
     return `<li class="transfer-step">
-      <div>${icon("transfer")}<strong>${route.stops ? "Пересадка" : "Пеший переход"}</strong><span>· около ${leg.walking} мин пешком</span></div>
+      <div>${icon("transfer")}<strong>${leg.changesTrain ? "Пересадка" : "Пеший переход"}</strong><span>· около ${leg.walking} мин пешком</span></div>
       <p>${escapeText(name)}</p>
     </li>`;
   }
@@ -546,11 +547,17 @@
     if (leg.type === "ride") return renderRide(leg);
     if (leg.type === "transfer") return renderTransfer(leg);
     if (leg.type === "visit") return `<li>${renderVisitCard(leg.place, leg.index)}</li>`;
+    if (leg.type === "ferry") return `<li class="walk-step ferry-step">
+      <strong>Переправа · ≈ ${timeText(leg.minutes)} с ожиданием</strong>
+      <span>${escapeText(leg.from.name)} → ${escapeText(leg.to.name)}</span>
+      <a href="${riverPage}?pier=${encodeURIComponent(leg.from.id)}" class="text-button">Причал на схеме</a>
+    </li>`;
+    const pointName = point => escapeText(point.isPier ? `Причал ${point.name}` : point.name);
     const origin = encodeURIComponent(leg.from.lat + "," + leg.from.lng);
     const destination = encodeURIComponent(leg.to.lat + "," + leg.to.lng);
     const directions = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=walking`;
-    return `<li class="walk-step"><strong>Пешком · ≈ ${timeText(leg.minutes)}</strong>
-      <span>${escapeText(leg.from.name)} → ${escapeText(leg.to.name)}</span>
+    return `<li class="walk-step"><strong>${leg.bridge ? "Пешком по мосту" : "Пешком"} · ≈ ${timeText(leg.minutes)}</strong>
+      <span>${leg.bridge ? escapeText(leg.bridge) : `${pointName(leg.from)} → ${pointName(leg.to)}`}</span>
       <a href="${directions}" target="_blank" rel="noopener" class="text-button">Путь пешком</a>
     </li>`;
   }
@@ -560,6 +567,7 @@
     const stops = `${route.stops} ${plural(route.stops, "остановка", "остановки", "остановок")}`;
     const transfers = `${route.transfers} ${plural(route.transfers, "пересадка", "пересадки", "пересадок")}`;
     const count = route.visits.length;
+    const hasFerry = route.legs.some(leg => leg.type === "ferry");
     const tour = count ? `<span>${icon("pin")}${count} ${plural(count, "место", "места", "мест")}</span>` : "";
     const details = `<ol class="trip-steps">${route.legs.map(renderLeg).join("")}</ol>`;
     const missing = route.missingTags.map(tag => `«${tagById.get(tag).label}»`).join(", ");
@@ -571,9 +579,11 @@
       <div class="trip-summary" aria-live="polite">
         <span>${icon("clock")}<b>${times}</b></span>
         ${count ? `${tour}<span>+ ${timeText(route.extraMinutes)} к поездке</span>`
-          : route.stops ? `<span>${icon("train")}${stops}</span><span>${icon("transfer")}${transfers}</span>` : "<span>Пешком</span>"}
+          : route.stops ? `<span>${icon("train")}${stops}</span><span>${icon("transfer")}${transfers}</span>`
+          : `<span>${hasFerry ? "Пешком и на пароме" : "Пешком"}</span>`}
+        ${hasFerry && (count || route.stops) ? "<span>С переправой</span>" : ""}
       </div>
-      <p class="trip-note">${count ? "Время включает ожидание поездов, пешие участки и посещения." : "Примерное время с ожиданием и переходами"}</p>
+      <p class="trip-note">${count ? "Время включает дорогу, ожидание и посещения." : "Примерное время с ожиданием и переходами"}</p>
       ${note ? `<p class="trip-via-note">${escapeText(note)}</p>` : ""}
       ${count ? `<ol class="visit-list">${route.visits.map((place, index) => `<li>${renderVisitCard(place, index + 1)}</li>`).join("")}</ol>` : ""}
       ${route.stops ? `
@@ -581,7 +591,7 @@
         <button aria-pressed="${criterion === "fastest"}" data-criterion="fastest" type="button">Быстрее</button>
         <button aria-pressed="${criterion === "fewest-transfers"}" data-criterion="fewest-transfers" type="button">Меньше пересадок</button>
       </div>` : ""}
-      ${count ? `<details class="trip-details"><summary>Поезда и пешие участки</summary>${details}</details>` : details}`;
+      ${count ? `<details class="trip-details"><summary>Участки маршрута</summary>${details}</details>` : details}`;
   }
 
   itinerary.addEventListener("click", event => {
@@ -623,18 +633,20 @@
 
   function updateTrip(fit = false) {
     refreshRoute();
-    if (route && !itinerary.hidden) renderItinerary();
+    if (!itinerary.hidden) {
+      if (route) renderItinerary();
+      else itinerary.innerHTML = '<p class="form-error" role="status">Маршрут с выбранными точками не найден.</p>';
+    }
     if (route && fit) fitRoute();
   }
 
   function togglePin(place) {
-    if (!onMap(place) || !canVisit(place)) return;
-    if (Object.values(endpoints).includes(place.id)) {
-      notify("Это место уже выбрано как начало или конец.");
-      return;
-    }
-    if (pinned.has(place)) pinned.delete(place);
-    else {
+    if (!pinned.delete(place)) {
+      if (!onMap(place) || !canVisit(place)) return;
+      if (Object.values(endpoints).includes(place.id)) {
+        notify("Это место уже выбрано как начало или конец.");
+        return;
+      }
       pinned.add(place);
       viaSettings.open = true;
       notify("Остановка добавлена в маршрут.");
@@ -802,6 +814,16 @@
     renderEditorChoices();
   });
   byId("edit-close").addEventListener("click", closeEditor);
+
+  function renderAnnotations() {
+    updateTrip();
+    if (catalogOpen) renderCatalog();
+    if (selectedPoint && stationCard.querySelector('[data-action="edit"]')) showPoint(selectedPoint);
+  }
+
+  window.addEventListener("storage", event => {
+    if (syncAnnotations(event)) renderAnnotations();
+  });
   byId("edit-place-form").addEventListener("submit", event => {
     event.preventDefault();
     try {
@@ -813,9 +835,7 @@
       return;
     }
     closeEditor();
-    updateTrip();
-    if (catalogOpen) renderCatalog();
-    if (selectedPoint === editing) showPoint(editing);
+    renderAnnotations();
     notify("Отметки сохранены.");
   });
 

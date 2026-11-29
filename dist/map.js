@@ -127,6 +127,7 @@
       this.onView = onView;
       this.tileCache = new WeakMap();
       this.pendingTiles = new Set();
+      this.tileRetries = new Map();
       this.detailTiles = new Map();
       this.embeddedTiles = document.getElementById("offline-map-tiles");
       this.pointers = new Map();
@@ -148,6 +149,10 @@
       this.resize();
       this.bindGestures();
       new ResizeObserver(() => this.resize()).observe(this.container);
+      window.addEventListener("online", () => {
+        this.tileRetries.clear();
+        this.requestDraw();
+      });
     }
 
     resize() {
@@ -284,19 +289,29 @@
         }
         return;
       }
+      if (this.tileRetries.get(key)?.waiting) return;
       this.pendingTiles.add(key);
       const script = document.createElement("script");
       script.src = `map/${key}.js`;
-      script.onload = () => {
+      const finish = () => {
         this.pendingTiles.delete(key);
         script.remove();
-        this.rememberDetailTile(key);
+        if (baseTiles[key]) {
+          this.tileRetries.delete(key);
+          this.rememberDetailTile(key);
+          return;
+        }
+        const attempts = Math.min((this.tileRetries.get(key)?.attempts ?? 0) + 1, 6);
+        const retry = { attempts, waiting: true };
+        this.tileRetries.set(key, retry);
+        setTimeout(() => {
+          if (this.tileRetries.get(key) !== retry) return;
+          retry.waiting = false;
+          this.requestDraw();
+        }, Math.min(30000, 1000 * 2 ** (attempts - 1)));
       };
-      script.onerror = () => {
-        this.pendingTiles.delete(key);
-        index.delete(file);
-        script.remove();
-      };
+      script.onload = finish;
+      script.onerror = finish;
       document.head.append(script);
     }
 
@@ -560,7 +575,7 @@
       }
     }
 
-    connector(from, to, emphasized) {
+    connector(from, to, emphasized, color = emphasized ? "#536559" : "#7b8a80") {
       const a = this.pointScreen(from);
       const b = this.pointScreen(to);
       if (Math.hypot(a.x - b.x, a.y - b.y) < 5) return;
@@ -572,7 +587,7 @@
       ctx.lineWidth = emphasized ? 5 : 3.5;
       ctx.stroke();
       ctx.setLineDash(emphasized ? [4, 5] : [2.5, 3]);
-      ctx.strokeStyle = emphasized ? "#536559" : "#7b8a80";
+      ctx.strokeStyle = color;
       ctx.lineWidth = emphasized ? 2.2 : 1.4;
       ctx.stroke();
       ctx.setLineDash([]);
@@ -814,6 +829,9 @@
       ];
       this.routeLines();
       this.drawRiverLines();
+      for (const leg of this.route?.legs ?? []) {
+        if (leg.type === "ferry") this.connector(leg.from, leg.to, true, "#236f7b");
+      }
       this.drawStations();
       this.drawPiers();
       this.drawPlaces();
