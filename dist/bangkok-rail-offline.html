@@ -1039,6 +1039,10 @@ html:has(.airport-guide[open]) { overflow: hidden; }
     <p>Станции и геометрия линий адаптированы из открытых данных OTP Namtang от 15 ноября 2026 года. Подложка улиц основана на OpenStreetMap.</p>
     <p>Речные маршруты показаны приблизительно по руслу Чаупхраи. Пунктир на реке обозначает переправы.</p>
     <p>Оценка маршрута учитывает поездки, пешие переходы и посещения. Пунктир показывает приблизительные пешие участки. Для определения позиции разрешите геолокацию в Safari. Координаты обрабатываются на устройстве.</p>
+    <div id="offline-options" class="offline-options">
+      <button id="offline-save" class="map-chip" type="button" aria-describedby="offline-status" hidden>Сохранить офлайн</button>
+    </div>
+    <p id="offline-status" role="status" hidden></p>
     <ul class="source-links">
       <li><a href="https://namtang-api.otp.go.th/opendata" target="_blank" rel="noopener">OTP Namtang · CC BY</a></li>
       <li><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap · ODbL</a></li>
@@ -4410,6 +4414,89 @@ window.BangkokPlacesData = [
 <script>
 "use strict";
 
+(() => {
+  if (!window.isSecureContext || !("serviceWorker" in navigator) || !("caches" in window)) return;
+
+  const button = document.getElementById("offline-save");
+  const status = document.getElementById("offline-status");
+  const cacheName = "bangkok-rail-offline-v3";
+  const bundles = ["bangkok-rail-offline.html", "bangkok-river-offline.html"]
+    .map(name => new URL(name, location.href).href);
+  let pending;
+
+  function report(message) {
+    if (!status) return;
+    status.textContent = message;
+    status.hidden = false;
+  }
+
+  function showSaved() {
+    if (button) button.textContent = "Обновить офлайн-копию";
+    report("Карты метро и причалов сохранены. Их можно открыть без интернета.");
+  }
+
+  async function fetchBundle(url) {
+    const response = await fetch(url, { cache: "reload" });
+    const contentType = response.headers.get("content-type");
+    if (!response.ok || !response.body || !contentType?.includes("text/html") ||
+        (response.url !== url && response.url !== url.replace(/\.html$/, ""))) {
+      throw new Error("Offline HTML is unavailable.");
+    }
+    // Read both documents before replacing a saved copy. A fresh response also removes redirect metadata.
+    return new Response(await response.blob(), { headers: { "Content-Type": contentType } });
+  }
+
+  async function save(force) {
+    if (!force) {
+      const [registration, ...copies] = await Promise.all([
+        navigator.serviceWorker.getRegistration(),
+        ...bundles.map(url => caches.match(url, { cacheName })),
+      ]);
+      if (registration?.active && copies.every(Boolean)) {
+        showSaved();
+        return;
+      }
+    }
+    if (navigator.onLine === false) {
+      report(force ? "Подключитесь к интернету, чтобы обновить карты." : "Карты сохранятся при подключении к интернету.");
+      return;
+    }
+
+    report("Сохраняем карты метро и причалов…");
+    await navigator.serviceWorker.register("./offline-sw.js");
+    const copies = await Promise.all(bundles.map(fetchBundle));
+    const cache = await caches.open(cacheName);
+    await Promise.all(bundles.map((url, index) => cache.put(url, copies[index])));
+    await navigator.serviceWorker.ready;
+    showSaved();
+  }
+
+  function ensureSaved(force = false) {
+    if (pending) return;
+    if (button) button.disabled = true;
+    pending = save(force)
+      .catch(() => report(force
+        ? "Не удалось сохранить карты. Попробуйте ещё раз при подключении к интернету."
+        : "Пока не удалось сохранить карты. Повторим при следующем подключении или открытии сайта."))
+      .finally(() => {
+        pending = null;
+        if (button) button.disabled = false;
+      });
+  }
+
+  if (button) {
+    button.hidden = false;
+    button.addEventListener("click", () => ensureSaved(true));
+  }
+  window.addEventListener("online", () => ensureSaved());
+  if (document.readyState === "complete") ensureSaved();
+  else window.addEventListener("load", () => ensureSaved(), { once: true });
+})();
+
+</script>
+<script>
+"use strict";
+
 (function startPlanner() {
   const { lines, stations, stationByCode, searchStations, nearestStation } = window.BangkokRail;
   const { tags, tagById, placeById, searchPlaces, onMap, canVisit, today, mapsLink, saveAnnotation, syncAnnotations } = window.BangkokPlaces;
@@ -5470,54 +5557,6 @@ window.BangkokPlacesData = [
     if (typeof about.close === "function") about.close();
     else about.removeAttribute("open");
   });
-
-  const offlineSave = byId("offline-save");
-  if (offlineSave && window.isSecureContext && "serviceWorker" in navigator && "caches" in window) {
-    const status = byId("offline-status");
-    const bundledPages = ["bangkok-rail-offline.html", "bangkok-river-offline.html"].map(name => new URL(name, location.href).href);
-    const cacheName = "bangkok-rail-offline-v2";
-    function showOfflineSaved() {
-      offlineSave.textContent = "Обновить офлайн-копию";
-      status.textContent = "Карты метро и причалов сохранены. Их можно открыть без интернета.";
-      status.hidden = false;
-    }
-
-    offlineSave.hidden = false;
-    offlineSave.disabled = true;
-    Promise.all([navigator.serviceWorker.getRegistration(), ...bundledPages.map(url => caches.match(url, { cacheName }))])
-      .then(([registration, ...copies]) => {
-        if (registration?.active && copies.every(Boolean)) showOfflineSaved();
-      })
-      .catch(() => { /* The save attempt reports storage errors. */ })
-      .finally(() => { offlineSave.disabled = false; });
-
-    offlineSave.addEventListener("click", async () => {
-      offlineSave.disabled = true;
-      status.hidden = false;
-      status.textContent = "Сохраняем карты метро и причалов…";
-      try {
-        await navigator.serviceWorker.register("./offline-sw.js");
-        const copies = await Promise.all(bundledPages.map(async url => {
-          const response = await fetch(url, { cache: "reload" });
-          const contentType = response.headers.get("content-type");
-          if (!response.ok || !response.body || !contentType?.includes("text/html") ||
-              (response.url !== url && response.url !== url.replace(/\.html$/, ""))) {
-            throw new Error("Offline HTML is unavailable.");
-          }
-          // A fresh response can serve the original navigation after a redirect.
-          return new Response(response.body, { headers: { "Content-Type": contentType } });
-        }));
-        const cache = await caches.open(cacheName);
-        await Promise.all(bundledPages.map((url, index) => cache.put(url, copies[index])));
-        await navigator.serviceWorker.ready;
-        showOfflineSaved();
-      } catch {
-        status.textContent = "Не удалось сохранить карту. Попробуйте ещё раз при подключении к интернету.";
-      } finally {
-        offlineSave.disabled = false;
-      }
-    });
-  }
 
   byId("network-count").textContent = `${lines.length} линий · ${stations.length} ${plural(stations.length, "станция", "станции", "станций")}`;
   document.querySelector(".network-lines").innerHTML = ["#6c9e31", "#2259b3", "#cf527f"]

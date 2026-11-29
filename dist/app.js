@@ -1061,54 +1061,6 @@
     else about.removeAttribute("open");
   });
 
-  const offlineSave = byId("offline-save");
-  if (offlineSave && window.isSecureContext && "serviceWorker" in navigator && "caches" in window) {
-    const status = byId("offline-status");
-    const bundledPages = ["bangkok-rail-offline.html", "bangkok-river-offline.html"].map(name => new URL(name, location.href).href);
-    const cacheName = "bangkok-rail-offline-v2";
-    function showOfflineSaved() {
-      offlineSave.textContent = "Обновить офлайн-копию";
-      status.textContent = "Карты метро и причалов сохранены. Их можно открыть без интернета.";
-      status.hidden = false;
-    }
-
-    offlineSave.hidden = false;
-    offlineSave.disabled = true;
-    Promise.all([navigator.serviceWorker.getRegistration(), ...bundledPages.map(url => caches.match(url, { cacheName }))])
-      .then(([registration, ...copies]) => {
-        if (registration?.active && copies.every(Boolean)) showOfflineSaved();
-      })
-      .catch(() => { /* The save attempt reports storage errors. */ })
-      .finally(() => { offlineSave.disabled = false; });
-
-    offlineSave.addEventListener("click", async () => {
-      offlineSave.disabled = true;
-      status.hidden = false;
-      status.textContent = "Сохраняем карты метро и причалов…";
-      try {
-        await navigator.serviceWorker.register("./offline-sw.js");
-        const copies = await Promise.all(bundledPages.map(async url => {
-          const response = await fetch(url, { cache: "reload" });
-          const contentType = response.headers.get("content-type");
-          if (!response.ok || !response.body || !contentType?.includes("text/html") ||
-              (response.url !== url && response.url !== url.replace(/\.html$/, ""))) {
-            throw new Error("Offline HTML is unavailable.");
-          }
-          // A fresh response can serve the original navigation after a redirect.
-          return new Response(response.body, { headers: { "Content-Type": contentType } });
-        }));
-        const cache = await caches.open(cacheName);
-        await Promise.all(bundledPages.map((url, index) => cache.put(url, copies[index])));
-        await navigator.serviceWorker.ready;
-        showOfflineSaved();
-      } catch {
-        status.textContent = "Не удалось сохранить карту. Попробуйте ещё раз при подключении к интернету.";
-      } finally {
-        offlineSave.disabled = false;
-      }
-    });
-  }
-
   byId("network-count").textContent = `${lines.length} линий · ${stations.length} ${plural(stations.length, "станция", "станции", "станций")}`;
   document.querySelector(".network-lines").innerHTML = ["#6c9e31", "#2259b3", "#cf527f"]
     .map((color, index) => `<i style="--route-color:${color};--sample-width:${21 - index * 3}px"></i>`).join("");

@@ -48,9 +48,7 @@ const tileMarkup = '<div id="offline-map-tiles" hidden>\n' + tileTags.join("\n")
 const rail = inlineAssets("index.html", tileMarkup)
   .replace(/<title>[^<]*<\/title>/, "<title>Bangkok Rail — офлайн-карта Бангкока</title>")
   .replace('href="./index.html"', 'href=""')
-  .replace('href="./river.html"', 'href="./bangkok-river-offline.html"')
-  .replace(/^    <div id="offline-options"[^>]*>[\s\S]*?^    <\/div>\n/m, "")
-  .replace(/^    <p id="offline-status".*<\/p>\n/m, "");
+  .replace('href="./river.html"', 'href="./bangkok-river-offline.html"');
 
 const river = inlineAssets("river.html")
   .replaceAll('href="./index.html" data-rail-home', 'href="./bangkok-rail-offline.html" data-rail-home')
