@@ -4,17 +4,27 @@ const dist = new URL("./dist/", import.meta.url);
 const read = name => readFileSync(new URL(name, dist), "utf8");
 const escapeScriptEnd = text => text.replace(/<\/script/gi, "<\\/script");
 
-const scripts = [];
-const template = read("index.html").replace(
-  /^  <script defer src="([^"]+)"><\/script>\n/gm,
-  (_, source) => {
-    scripts.push(source);
-    return "";
+function inlineAssets(page, beforeScripts = "") {
+  const scripts = [];
+  const styles = [];
+  const template = read(page)
+    .replace(/^  <script defer src="([^"]+)"><\/script>\n/gm, (_, source) => {
+      scripts.push(source);
+      return "";
+    })
+    .replace(/^  <link rel="stylesheet" href="([^"]+)">\n/gm, (_, source) => {
+      styles.push(read(source));
+      return "";
+    });
+  if (!scripts.length || !styles.length || !template.includes("</body>")) {
+    throw new Error("Expected stylesheet, scripts and body in dist/" + page + ".");
   }
-);
-const stylesheet = '<link rel="stylesheet" href="styles.css">';
-if (!scripts.length || !template.includes(stylesheet) || !template.includes("</body>")) {
-  throw new Error("Expected stylesheet, scripts and body in dist/index.html.");
+  const runtime = scripts.map(source =>
+    "<script>\n" + escapeScriptEnd(read(source)) + "\n</script>"
+  ).join("\n");
+  return template
+    .replace("</head>", () => "<style>\n" + styles.join("\n") + "\n</style>\n</head>")
+    .replace("</body>", () => beforeScripts + runtime + "\n</body>");
 }
 
 const tileIndex = read("map-data.js").match(/^window\.BangkokTileIndex=(.*);$/m);
@@ -34,20 +44,20 @@ for (const [zoom, files] of Object.entries(JSON.parse(tileIndex[1]))) {
   }
 }
 
-const runtime = scripts.map(source =>
-  "<script>\n" + escapeScriptEnd(read(source)) + "\n</script>"
-).join("\n");
-const html = template
-  .replace(stylesheet, () => "<style>\n" + read("styles.css") + "\n</style>")
+const tileMarkup = '<div id="offline-map-tiles" hidden>\n' + tileTags.join("\n") + "\n</div>\n";
+const rail = inlineAssets("index.html", tileMarkup)
   .replace(/<title>[^<]*<\/title>/, "<title>Bangkok Rail — офлайн-карта Бангкока</title>")
   .replace('href="./index.html"', 'href=""')
+  .replace('href="./river.html"', 'href="./bangkok-river-offline.html"')
   .replace(/^    <div id="offline-options"[^>]*>[\s\S]*?^    <\/div>\n/m, "")
-  .replace(/^    <p id="offline-status".*<\/p>\n/m, "")
-  .replace("</body>", () =>
-    '<div id="offline-map-tiles" hidden>\n' + tileTags.join("\n") + "\n</div>\n" +
-    runtime + "\n</body>"
-  );
+  .replace(/^    <p id="offline-status".*<\/p>\n/m, "");
 
-const output = new URL("bangkok-rail-offline.html", dist);
-writeFileSync(output, html);
+const river = inlineAssets("river.html")
+  .replaceAll('href="./index.html" data-rail-home', 'href="./bangkok-rail-offline.html" data-rail-home')
+  .replace('href="./river.html" aria-current="page" data-river-home', 'href="" aria-current="page" data-river-home')
+  .replace('href="./index.html?river=all"', 'href="./bangkok-rail-offline.html?river=all"');
+
+writeFileSync(new URL("bangkok-rail-offline.html", dist), rail);
+writeFileSync(new URL("bangkok-river-offline.html", dist), river);
 console.log("Created dist/bangkok-rail-offline.html with " + tileTags.length + " embedded detail tiles.");
+console.log("Created dist/bangkok-river-offline.html.");

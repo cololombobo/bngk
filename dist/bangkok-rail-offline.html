@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f6f6f0">
   <meta name="description" content="Карта метро Бангкока и планировщик поездок с остановками в интересных местах.">
   <title>Bangkok Rail — офлайн-карта Бангкока</title>
-  <style>
+<style>
 :root {
   color-scheme: light;
   --ink: #202925;
@@ -74,6 +74,7 @@ button, a, input, canvas { outline-offset: 4px; }
 }
 .guide-button .icon { width: 17px; height: 17px; }
 .guide-button:hover { background: #d9e9df; }
+.river-nav { text-decoration: none; white-space: nowrap; }
 
 .workspace {
   margin: 0 max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
@@ -165,13 +166,15 @@ h1 { margin: 0; font-size: clamp(28px, 2.25vw, 34px); font-weight: 780; line-hei
 .offline-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .offline-options .map-chip { min-height: 44px; box-shadow: none; }
 .offline-options button:disabled { opacity: .65; cursor: wait; }
-.offline-download { text-decoration: none; }
 .rail-toggle { position: absolute; left: 15px; bottom: 33px; }
 .layers-wrap { position: relative; }
 .layers-panel { position: absolute; z-index: 2; left: 0; top: calc(100% + 8px); display: flex; flex-direction: column; gap: 1px; width: 214px; max-height: min(54vh, calc(var(--map-height, 460px) - 83px)); overflow: auto; overscroll-behavior: contain; background: #fff; border: 1px solid #dce3d8; border-radius: 13px; padding: 7px; box-shadow: var(--shadow); }
 .layer-option { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 6px 8px; min-height: 35px; border-radius: 6px; font-size: 12px; font-weight: 640; }
 .layer-option:hover { background: #f0f5ec; }
 .layer-option input { width: 15px; height: 15px; margin: 0 0 0 auto; accent-color: var(--pine); }
+.river-layer-choice { margin: 3px 8px 0; color: var(--muted); font-size: .8rem; }
+#river-lines { margin: 2px 7px 6px; width: calc(100% - 14px); min-height: 36px; font: inherit; font-size: .875rem; }
+#rail-layers { border-top: 1px solid #dce3d8; padding-top: 4px; }
 .show-all { padding: 6px 8px; min-height: 32px; margin-bottom: 2px; background: #eff4eb; border: none; border-radius: 7px; color: var(--pine); font-size: 12px; font-weight: 700; text-align: left; }
 .show-all:hover { background: #e5eee1; }
 .north { position: absolute; top: 17px; right: 17px; display: grid; justify-items: center; gap: 3px; color: #4e6258; font-size: 10px; font-weight: 760; pointer-events: none; }
@@ -194,6 +197,9 @@ h1 { margin: 0; font-size: clamp(28px, 2.25vw, 34px); font-weight: 780; line-hei
 .station-card .button-icon .icon { width: 16px; height: 16px; }
 .station-card h2 { font-size: 16px; line-height: 1.2; margin: 7px 23px 2px 0; color: var(--pine-dark); }
 .station-card p { margin: 3px 0 11px; font-size: 12px; color: var(--muted); }
+.pier-map-card { max-height: calc(var(--map-height, 460px) - 94px); overflow: auto; }
+.pier-map-card .line-badges { gap: 4px; padding-right: 0; }
+.pier-map-card .place-links { margin-top: 9px; }
 .station-actions { display: flex; gap: 7px; }
 .station-actions button { flex: 1; min-height: 36px; padding: 0 5px; border-radius: 8px; border: 1px solid #e2e9df; background: #edf4eb; color: var(--pine); font-size: 12px; font-weight: 720; }
 .station-actions button:hover { background: #deebdb; }
@@ -502,27 +508,8 @@ html:has(.airport-guide[open]) { overflow: hidden; }
   .brand-icon { width: 35px; height: 35px; border-radius: 10px; }
   .brand-icon .icon { width: 20px; height: 20px; }
   .city { display: none; }
-  .header-actions { gap: 3px; }
-  .location-button, .about-button { min-width: 44px; min-height: 44px; }
-  .location-button { padding: 0 9px; font-size: 12px; }
-  .view-toggle {
-    display: inline-grid;
-    place-items: center;
-    min-width: 76px;
-    min-height: 44px;
-    padding: 0 10px;
-    border: 1px solid #d7dfd3;
-    border-radius: 11px;
-    color: var(--pine);
-    background: #e8efe4;
-    font-size: 12px;
-    font-weight: 750;
-    white-space: nowrap;
-  }
-  .view-toggle:hover { background: #dfe9dc; }
-  .map-view .view-toggle { background: var(--pine); border-color: var(--pine); color: #fff; }
 
-  .workspace { margin: 0 max(10px, env(safe-area-inset-right)) max(15px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); height: auto; min-height: 0; grid-template-columns: minmax(0, 1fr); }
+  .workspace { isolation: isolate; margin: 0 max(10px, env(safe-area-inset-right)) max(15px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); height: auto; min-height: 0; grid-template-columns: minmax(0, 1fr); }
   .map { display: none; }
   .map-view .planner { display: none; }
   .map-view .workspace {
@@ -557,12 +544,6 @@ html:has(.airport-guide[open]) { overflow: hidden; }
   .trip-stop button { min-height: 36px; }
   .station-actions button { min-height: 39px; }
 }
-@media (max-width: 650px) {
-  .location-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .location-button { justify-content: center; }
-  .guide-button { padding-inline: 9px; }
-  .view-toggle { min-width: 68px; padding-inline: 7px; }
-}
 @media (max-width: 510px) {
   .airport-guide {
     width: 100%;
@@ -582,13 +563,6 @@ html:has(.airport-guide[open]) { overflow: hidden; }
   .guide-route summary { padding: 10px; }
   .guide-facts { grid-column: 1 / -1; }
 }
-@media (max-width: 470px) {
-  .brand-icon { display: none; }
-}
-@media (max-width: 400px) {
-  .brand-icon { display: grid; }
-  .brand > span:last-child { display: none; }
-}
 @media (max-height: 390px) {
   .guide-header { padding-block: 10px; }
   .guide-header h2 { font-size: 1.25rem; }
@@ -599,6 +573,68 @@ html:has(.airport-guide[open]) { overflow: hidden; }
   .planner-inner { padding-top: 21px; padding-bottom: 18px; }
   .intro { margin-bottom: 16px; }
   .examples { margin-top: 18px; padding-top: 13px; }
+}
+
+.site-menu-toggle, .site-menu-label { display: none; }
+
+@media (max-width: 780px), (max-height: 480px) and (pointer: coarse) {
+  .site-menu-toggle {
+    display: grid;
+    place-content: center;
+    gap: 4px;
+    width: 44px;
+    height: 44px;
+    margin-left: auto;
+    padding: 0;
+    background: #fff;
+    color: #203c32;
+    border: 1px solid #c6dacf;
+    border-radius: 11px;
+  }
+  .site-menu-toggle span { width: 19px; height: 2px; border-radius: 2px; background: currentColor; }
+  .site-menu-toggle[aria-expanded="true"] { background: #e4efe8; }
+  .site-menu:not([hidden]) {
+    display: none;
+    position: absolute;
+    z-index: 8;
+    top: calc(100% + 4px);
+    right: max(10px, env(safe-area-inset-right));
+    width: min(244px, calc(100% - 20px));
+    max-height: calc(100dvh - 76px);
+    overflow: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 7px;
+    margin: 0;
+    border: 1px solid #dce3d8;
+    border-radius: 13px;
+    background: #fff;
+    box-shadow: 0 5px 22px #23372a26;
+  }
+  .site-menu-toggle[aria-expanded="true"] + .site-menu { display: grid; }
+  .site-menu-toggle + .site-menu > a, .site-menu-toggle + .site-menu > button {
+    display: flex;
+    align-items: center;
+    justify-content: start;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    height: auto;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: none;
+    color: #203c32;
+    text-align: left;
+    font-size: .93rem;
+    font-weight: 680;
+    white-space: normal;
+  }
+  .site-menu-toggle + .site-menu > a:hover, .site-menu-toggle + .site-menu > button:hover,
+  .site-menu-toggle + .site-menu > a[aria-current="page"] {
+    background: #e4efe8;
+  }
+  .site-menu .site-menu-label { display: inline; }
 }
 
 </style>
@@ -633,7 +669,9 @@ html:has(.airport-guide[open]) { overflow: hidden; }
       <span>Bangkok<span class="brand-accent"> Rail</span></span>
     </a>
     <span class="city"><svg class="icon"><use href="#i-pin"/></svg> Бангкок, Таиланд</span>
-    <div class="header-actions">
+    <button id="site-menu-toggle" class="site-menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="site-menu"><span></span><span></span><span></span></button>
+    <nav id="site-menu" class="header-actions site-menu" aria-label="Разделы и действия">
+      <a class="guide-button river-nav" href="./bangkok-river-offline.html">Причалы</a>
       <button id="guide-open" class="guide-button" type="button" aria-haspopup="dialog" aria-controls="airport-guide">
         <svg class="icon" aria-hidden="true"><use href="#i-plane"/></svg> Инфо
       </button>
@@ -641,10 +679,10 @@ html:has(.airport-guide[open]) { overflow: hidden; }
         <svg class="icon"><use href="#i-locate"/></svg><span>Моё местоположение</span>
       </button>
       <button id="about-open" class="button-icon about-button" type="button" title="О карте" aria-label="О карте">
-        <svg class="icon"><use href="#i-info"/></svg>
+        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span class="site-menu-label">О карте</span>
       </button>
       <button id="view-toggle" class="view-toggle" type="button" aria-controls="map" hidden>Карта</button>
-    </div>
+    </nav>
   </header>
 
   <main class="workspace">
@@ -742,13 +780,13 @@ html:has(.airport-guide[open]) { overflow: hidden; }
       </div>
     </section>
 
-    <section id="map" class="map" aria-label="Карта метро и улиц Бангкока">
-      <canvas id="map-canvas" tabindex="0" aria-label="Карта. Стрелки перемещают карту, плюс и минус меняют масштаб. Поиск доступен в полях маршрута и во вкладке «Места»."></canvas>
+    <section id="map" class="map" aria-label="Карта транспорта и улиц Бангкока">
+      <canvas id="map-canvas" tabindex="0" aria-label="Карта метро и речного транспорта. Стрелки перемещают карту, плюс и минус меняют масштаб. Причалы можно найти в разделе «Причалы»."></canvas>
 
       <div class="map-toolbar">
         <div class="layers-wrap">
           <button id="layers-toggle" class="map-chip" aria-expanded="false" aria-controls="layers-panel" type="button">
-            <svg class="icon"><use href="#i-layers"/></svg><span>Все линии</span><svg class="icon dropdown-chevron"><use href="#i-chevron"/></svg>
+            <svg class="icon"><use href="#i-layers"/></svg><span>Слои карты</span><svg class="icon dropdown-chevron"><use href="#i-chevron"/></svg>
           </button>
           <section id="layers-panel" class="layers-panel" aria-label="Видимость линий" hidden></section>
         </div>
@@ -998,6 +1036,7 @@ html:has(.airport-guide[open]) { overflow: hidden; }
     <button id="about-close" class="button-icon dialog-close" type="button" aria-label="Закрыть"><svg class="icon"><use href="#i-clear"/></svg></button>
     <h2>О карте</h2>
     <p>Станции и геометрия линий адаптированы из открытых данных OTP Namtang от 15 ноября 2026 года. Подложка улиц основана на OpenStreetMap.</p>
+    <p>Речные маршруты показаны приблизительно по руслу Чаупхраи. Пунктир на реке обозначает переправы.</p>
     <p>Оценка маршрута учитывает поездки, пешие переходы и посещения. Пунктир показывает приблизительные пешие участки. Для определения позиции разрешите геолокацию в Safari. Координаты обрабатываются на устройстве.</p>
     <ul class="source-links">
       <li><a href="https://namtang-api.otp.go.th/opendata" target="_blank" rel="noopener">OTP Namtang · CC BY</a></li>
@@ -1794,6 +1833,304 @@ window.BangkokData = {
     ["N17","PK16",5],
     ["BL10","PP16",3]
   ]
+};
+
+</script>
+<script>
+"use strict";
+
+window.BangkokRiver = (() => {
+  const sources = {
+    express: "https://www.chaophrayaexpressboat.com/chaophrayaexpressboat",
+    tourist: "https://chaophrayatouristboat.com/tourist_boat",
+    timetable: "https://chaophrayatouristboat.com/timetable21.htm",
+    smile: "https://thaismilegroup.com/?page_id=10304",
+    ferries: "https://md.go.th/wp-content/uploads/2025/05/เล่มรายงานพึงพอใจล่าสุดข้ามฟาก-2568.pdf",
+    iconsiam: "https://iconsiam.com/en/getting-here",
+    asiatique: "https://www.asiatiquethailand.com/contact-us",
+  };
+
+  // Ordered along the river from Pak Kret toward the Gulf. Spacing on the diagram is schematic.
+  const main = [
+    ["N33", "Pak Kret", "ปากเกร็ด", "", "Пак Крет"],
+    ["N32", "Wat Klang Kret", "วัดกลางเกร็ด"],
+    ["N31/1", "Baan Pak Tiwanon", "บ้านพักข้าราชบริพารติวานนท์"],
+    ["N31", "Ministry of Commerce", "กระทรวงพาณิชย์"],
+    ["phra-nang-klao", "Phra Nang Klao Bridge", "สะพานพระนั่งเกล้า", "MRT PP08 · Phra Nang Klao Bridge"],
+    ["N30", "Nonthaburi (Pibul 3)", "นนทบุรี (พิบูลสงคราม 3)", "", "Нонтхабури Nonthaburi Municipality"],
+    ["N29/1", "Rama V", "พระราม 5", "", "Rama 5"],
+    ["N28", "Wat Kien", "วัดเขียน"],
+    ["N27", "Wat Tuek", "วัดตึก"],
+    ["N26", "Wat Khema", "วัดเขมา"],
+    ["N24", "Rama VII", "พระราม 7", "", "Rama 7"],
+    ["N23", "Wat Soi Thong", "วัดสร้อยทอง"],
+    ["N22", "Bang Pho", "บางโพ", "MRT BL09 · Bang Pho", "Bang Po"],
+    ["N21", "Kiak Kai", "เกียกกาย (วัดแก้วฟ้าฯ)", "", "Wat Kaew Fah"],
+    ["N20", "Kiew Kai Ka", "เขียวไข่กา", "", "Kheaw Khai Ka"],
+    ["N19", "Royal Irrigation Department", "กรมชลประทาน", "", "R.I.D."],
+    ["N18", "Payap", "พายัพ"],
+    ["navamindradhiraj", "Navamindradhiraj University", "มหาวิทยาลัยนวมินทราธิราช"],
+    ["N16", "Krung Thon Bridge", "สะพานกรุงธน (ซังฮี้)", "", "Sung Hi"],
+    ["N15", "Thewet", "เทเวศร์"],
+    ["rama-viii", "Rama VIII (Thonburi)", "พระราม 8 (ฝั่งธนบุรี)", "", "Rama 8"],
+    ["N13", "Phra Arthit", "พระอาทิตย์", "", "Khao San Каосан"],
+    ["N12", "Phra Pinklao", "พระปิ่นเกล้า"],
+    ["N11", "Thonburi Railway Station Pier", "ท่ารถไฟ"],
+    ["N10", "Prannok (Wang Lang)", "พรานนก (วังหลัง)", "", "Phran Nok Siriraj Ванг Ланг"],
+    ["maharaj", "Tha Maharaj", "ท่ามหาราช"],
+    ["N9", "Tha Chang", "ท่าช้าง", "", "Grand Palace Большой дворец Wat Phra Kaew"],
+    ["N8", "Tha Tien", "ท่าเตียน", "", "Wat Pho Ват Пхо"],
+    ["wat-arun", "Wat Arun", "วัดอรุณ", "", "Temple of Dawn Ват Арун Храм рассвета"],
+    ["N7", "Rajinee", "ราชินี", "MRT BL31 · Sanam Chai", "Pak Khlong Talat Flower Market цветочный рынок"],
+    ["yodpiman", "Yodpiman (Pak Khlong Talat)", "ยอดพิมาน (ปากคลองตลาด)"],
+    ["N6", "Memorial Bridge", "สะพานพุทธ"],
+    ["N5", "Ratchawong", "ราชวงศ์", "", "Ratchawongse Chinatown Yaowarat Чайнатаун"],
+    ["N4", "Marine Department", "กรมเจ้าท่า"],
+    ["N3", "Si Phraya", "สี่พระยา", "", "Sri Phraya"],
+    ["iconsiam", "ICONSIAM", "ไอคอนสยาม", "Gold Line G2 · Charoen Nakhon", "Айконсиам"],
+    ["N1", "Oriental", "โอเรียนเต็ล"],
+    ["CEN", "Sathorn (Saphan Taksin)", "สาทร (สะพานตากสิน)", "BTS S6 · Saphan Taksin", "Central Pier Сатхорн Сапхан Таксин"],
+    ["S1", "Wat Sawettachat", "วัดเศวตฉัตร", "", "Wat Sawetachat"],
+    ["worachanyawat", "Wat Worachanyawat", "วัดวรจรรยาวาส"],
+    ["asiatique", "Asiatique", "เอเชียทีค", "", "Азиатик"],
+    ["S3", "Wat Rajsingkorn", "วัดราชสิงขร", "", "Wat Ratchasingkhon"],
+    ["siam-charoen", "Siam Charoen Nakhon", "สยามเจริญนคร"],
+  ];
+
+  const ferryPiers = [
+    ["wat-toei", "Wat Toei", "วัดเตย"],
+    ["pak-kret-municipal", "Pak Kret Municipality", "เทศบาลปากเกร็ด"],
+    ["watchariwong", "Watchariwong", "วัชรีวงศ์"],
+    ["sanam-nuea", "Wat Sanam Nuea", "วัดสนามเหนือ"],
+    ["poramai", "Wat Poramai Yikawat", "วัดปรมัยยิกาวาส", "", "Koh Kret Ко Крет"],
+    ["pa-fai", "Pa Fai", "ป่าฝ้าย"],
+    ["bang-si-mueang", "Bang Si Mueang Municipality", "เทศบาลบางศรีเมือง"],
+    ["bowon-mongkhon", "Wat Bowon Mongkhon", "วัดบวรมงคล"],
+    ["phra-chan", "Tha Phra Chan (Thammasat)", "ท่าพระจันทร์ (ม.ธรรมศาสตร์)"],
+    ["wat-rakhang", "Wat Rakhang", "วัดระฆัง"],
+    ["atsadang", "Atsadang (Pak Khlong Talat)", "อัษฎางค์ (ปากคลองตลาด)"],
+    ["kanlayanamit", "Wat Kanlayanamit", "วัดกัลยาณมิตร"],
+    ["din-daeng", "Din Daeng", "ดินแดง"],
+    ["khlong-san", "Khlong San", "คลองสาน"],
+    ["wat-suwan", "Wat Suwan", "วัดสุวรรณ"],
+    ["taksin-west", "Taksin", "ตากสิน"],
+    ["sathu-pradit", "Sathu Pradit", "สาธุประดิษฐ์"],
+    ["wat-bang-phueng", "Wat Bang Phueng", "วัดบางพึ่ง"],
+    ["rama-iii", "Rama III", "พระราม 3"],
+    ["lat-pho", "Khlong Lat Pho", "คลองลัดโพธิ์"],
+    ["khlong-toei", "Khlong Toei", "คลองเตย"],
+    ["thua-pai", "Thua Pai", "ทั่วไป"],
+    ["bang-na", "Bang Na", "บางนา"],
+    ["ta-luean", "Ta Luean", "ตาเลื่อน"],
+    ["wat-bang-na-nok", "Wat Bang Na Nok", "วัดบางนานอก"],
+    ["bang-nam-phueng", "Wat Bang Nam Phueng Nok", "วัดบางน้ำผึ้งนอก", "", "Bang Kachao Банг Качао"],
+    ["phet-tra", "Phet Tra", "เภตรา", "", "Phetra"],
+    ["phra-pradaeng", "Phra Pradaeng", "พระประแดง"],
+    ["wibun-si", "Wibun Si", "วิบูลย์ศรี", "", "Wibunsri Pak Nam"],
+    ["phra-samut-chedi", "Phra Samut Chedi", "พระสมุทรเจดีย์"],
+  ];
+
+  const expressCommon = "N30 N24 N22 N21 N18 N15 N12 N11 N10 N9 N7 N5 N4 N3 CEN";
+  const yellowDay = "N30 N29/1 N28 N27 N24 N23 N22 N21 N20 N19 N18 N16 N15 rama-viii N13 N12 N11 N10 N9 N8 N7 N6 N5 N4 N3 iconsiam CEN S1 S3";
+  const restrictedStops = "N20 N19 rama-viii S1";
+  const lines = [
+    ["orange", "О", "Оранжевый флаг", "#c74b1c", "express", "Будни, утро и вечер", "N30 N29/1 N28 N27 N26 N24 N23 N22 N21 N20 N19 N18 N16 N15 rama-viii N13 N12 N11 N10 N9 N8 N7 N6 N5 N4 N3 iconsiam CEN S1 S3", restrictedStops],
+    ["yellow-peak", "Ж", "Жёлтый флаг утром и вечером", "#ad7005", "express", "Будни. Утром из Nonthaburi, вечером из Sathorn.", expressCommon],
+    ["yellow-day", "Жд", "Жёлтый флаг днём", "#a76b09", "express", "Ежедневно, график зависит от дня недели", yellowDay, restrictedStops],
+    ["green", "ЗЖ", "Зелёно-жёлтый флаг", "#487533", "express", "Будни. Утром из Pak Kret, вечером из Sathorn.", "N33 N32 N31/1 N31 phra-nang-klao " + expressCommon],
+    ["red", "К", "Красный флаг", "#b62940", "express", "По будням утром из Nonthaburi в Sathorn.", "N30 N24 N22 N21 N15 N12 N10 N7 N5 iconsiam CEN"],
+    ["blue", "Г", "Голубой туристический", "#0070a8", "tourist", "Ежедневно. У Asiatique останавливаются отдельные рейсы. Tha Tien и Yodpiman указаны в списке оператора, наличие остановки уточняйте по рейсу.", "N13 N10 maharaj N9 N8 wat-arun N7 yodpiman N5 iconsiam CEN asiatique", "N8 yodpiman asiatique"],
+    ["city", "C", "Thai Smile · City", "#008174", "smile", "Электролодка. Сверьте остановки конкретного рейса.", "N12 N10 N9 wat-arun N7 N5 iconsiam CEN worachanyawat asiatique siam-charoen", "asiatique"],
+    ["urban", "U", "Thai Smile · Urban", "#7050a6", "smile", "Электролодка. Сверьте остановки конкретного рейса.", "phra-nang-klao N30 N24 N22 N21 N18 navamindradhiraj N15 N12 N10 N8 N7 N5 N4 N3 iconsiam CEN"],
+  ].map(([id, mark, name, color, source, note, stops, limited = ""]) => ({
+    id, mark, name, color, source, note, stops: stops.split(" "), limited: limited ? limited.split(" ") : [],
+  }));
+
+  // Both endpoints follow the department's river-crossing inventory (fiscal year 2568).
+  const crossings = [
+    ["N33", "wat-toei"],
+    ["pak-kret-municipal", "watchariwong"],
+    ["sanam-nuea", "poramai"],
+    ["N32", "pa-fai"],
+    ["N30", "bang-si-mueang"],
+    ["N15", "bowon-mongkhon"],
+    ["phra-chan", "N10"],
+    ["maharaj", "N10"],
+    ["N9", "N10"],
+    ["N9", "wat-rakhang"],
+    ["N8", "wat-arun"],
+    ["atsadang", "kanlayanamit"],
+    ["N5", "din-daeng"],
+    ["N3", "khlong-san"],
+    ["N1", "wat-suwan", "Причал Oriental закрыт на ремонт по данным Express Boat. Уточняйте, откуда отправляется переправа."],
+    ["CEN", "taksin-west"],
+    ["sathu-pradit", "wat-bang-phueng"],
+    ["rama-iii", "lat-pho"],
+    ["khlong-toei", "thua-pai"],
+    ["bang-na", "ta-luean"],
+    ["wat-bang-na-nok", "bang-nam-phueng"],
+    ["phet-tra", "phra-pradaeng"],
+    ["wibun-si", "phra-samut-chedi"],
+  ];
+
+  const shuttles = [
+    ["CEN", "iconsiam", "Шаттл ICONSIAM", "iconsiam"],
+    ["N3", "iconsiam", "Шаттл ICONSIAM", "iconsiam"],
+    ["CEN", "asiatique", "Шаттл Asiatique", "asiatique"],
+  ];
+
+  const piers = Object.fromEntries([...main, ...ferryPiers].map(([id, name, thai, rail, aliases]) => [
+    id, { id, name, thai, rail, aliases, code: /^(?:[NS]\d|CEN)/.test(id) ? id : "" },
+  ]));
+
+  return { sources, piers, main: main.map(([id]) => id), lines, crossings, shuttles };
+})();
+
+</script>
+<script>
+/* OpenStreetMap contributors (ODbL), river centerline and pier coordinates.
+ * https://www.openstreetmap.org/copyright
+ * Bang Na ferry coordinates: Bangkok Metropolitan Administration (CC BY).
+ * https://data.go.th/en/dataset/pier
+ */
+window.BangkokRiverGeography = {
+  coordinates: {
+    "N33": [13.915330, 100.494650],
+    "N32": [13.905173, 100.491383],
+    "N31/1": [13.898012, 100.490980],
+    "N31": [13.883267, 100.485163],
+    "phra-nang-klao": [13.870618, 100.477298],
+    "N30": [13.841862, 100.491156],
+    "N29/1": [13.832209, 100.493891],
+    "N28": [13.828219, 100.496902],
+    "N27": [13.824500, 100.498874],
+    "N26": [13.821831, 100.502083],
+    "N24": [13.812840, 100.513745],
+    "N23": [13.812095, 100.517481],
+    "N22": [13.806359, 100.518785],
+    "N21": [13.798691, 100.516851],
+    "N20": [13.791123, 100.511599],
+    "N19": [13.788841, 100.509530],
+    "N18": [13.787543, 100.508141],
+    "navamindradhiraj": [13.781184, 100.504912],
+    "N16": [13.781548, 100.501088],
+    "N15": [13.772043, 100.500098],
+    "rama-viii": [13.768902, 100.495725],
+    "N13": [13.763558, 100.494037],
+    "N12": [13.762992, 100.490691],
+    "N11": [13.759207, 100.487804],
+    "N10": [13.756310, 100.486873],
+    "maharaj": [13.754478, 100.488427],
+    "N9": [13.752560, 100.488271],
+    "N8": [13.745978, 100.490008],
+    "wat-arun": [13.744966, 100.489208],
+    "N7": [13.741613, 100.493853],
+    "yodpiman": [13.740983, 100.494693],
+    "N6": [13.739740, 100.498219],
+    "N5": [13.738356, 100.504743],
+    "N4": [13.732494, 100.511879],
+    "N3": [13.728416, 100.513106],
+    "iconsiam": [13.727559, 100.511795],
+    "N1": [13.723315, 100.513519],
+    "CEN": [13.718864, 100.512711],
+    "S1": [13.712663, 100.507185],
+    "worachanyawat": [13.709543, 100.506860],
+    "asiatique": [13.704950, 100.501688],
+    "S3": [13.706539, 100.503845],
+    "siam-charoen": [13.702988, 100.491848],
+    "wat-toei": [13.917604, 100.494954],
+    "pak-kret-municipal": [13.915644, 100.495401],
+    "watchariwong": [13.916468, 100.493633],
+    "sanam-nuea": [13.912826, 100.491680],
+    "poramai": [13.912686, 100.490694],
+    "pa-fai": [13.904662, 100.490312],
+    "bang-si-mueang": [13.841901, 100.489299],
+    "bowon-mongkhon": [13.774209, 100.498077],
+    "phra-chan": [13.756517, 100.488676],
+    "wat-rakhang": [13.752513, 100.486708],
+    "atsadang": [13.741340, 100.494186],
+    "kanlayanamit": [13.740963, 100.492197],
+    "din-daeng": [13.736982, 100.503848],
+    "khlong-san": [13.729108, 100.511605],
+    "wat-suwan": [13.724088, 100.511844],
+    "taksin-west": [13.720015, 100.511320],
+    "sathu-pradit": [13.676977, 100.527249],
+    "wat-bang-phueng": [13.675047, 100.523596],
+    "rama-iii": [13.670374, 100.538448],
+    "lat-pho": [13.667872, 100.538761],
+    "khlong-toei": [13.707203, 100.563582],
+    "thua-pai": [13.704289, 100.562811],
+    "bang-na": [13.686490, 100.590323],
+    "ta-luean": [13.673173, 100.580008],
+    "wat-bang-na-nok": [13.676631, 100.587369],
+    "bang-nam-phueng": [13.682475, 100.587230],
+    "phet-tra": [13.657069, 100.537468],
+    "phra-pradaeng": [13.657034, 100.534159],
+    "wibun-si": [13.595088, 100.595749],
+    "phra-samut-chedi": [13.597175, 100.586556],
+  },
+  approximate: ["watchariwong", "thua-pai"],
+  centerline: [
+    13.925133, 100.499361, 13.921400, 100.498557, 13.919785, 100.497878, 13.918213, 100.496887,
+    13.917607, 100.496263, 13.916334, 100.494951, 13.915095, 100.492944, 13.914352, 100.490886,
+    13.913828, 100.491112, 13.913451, 100.491201, 13.913027, 100.491165, 13.912665, 100.491186,
+    13.911155, 100.491592, 13.910566, 100.491666, 13.909954, 100.491624, 13.909059, 100.491353,
+    13.908557, 100.491232, 13.906432, 100.490953, 13.905704, 100.490892, 13.904997, 100.490924,
+    13.904385, 100.490967, 13.904085, 100.490952, 13.903628, 100.490838, 13.903216, 100.490634,
+    13.902442, 100.490152, 13.901638, 100.489736, 13.900810, 100.489399, 13.899179, 100.488825,
+    13.898847, 100.489197, 13.898436, 100.489658, 13.897900, 100.489995, 13.896968, 100.490339,
+    13.895635, 100.490602, 13.894947, 100.490677, 13.894322, 100.490658, 13.893347, 100.490332,
+    13.889172, 100.488017, 13.887579, 100.486831, 13.885673, 100.484993, 13.882532, 100.481532,
+    13.881308, 100.480335, 13.880288, 100.479509, 13.877655, 100.477759, 13.875464, 100.476805,
+    13.874126, 100.476541, 13.872680, 100.476375, 13.871180, 100.476352, 13.866592, 100.476998,
+    13.859675, 100.478024, 13.856545, 100.478675, 13.855633, 100.479004, 13.854714, 100.479481,
+    13.853274, 100.480648, 13.851913, 100.482270, 13.850216, 100.485427, 13.849344, 100.486791,
+    13.848270, 100.488155, 13.847674, 100.488719, 13.846924, 100.489116, 13.845982, 100.489451,
+    13.840750, 100.490622, 13.839637, 100.490924, 13.837249, 100.491894, 13.835266, 100.493084,
+    13.834342, 100.493805, 13.832380, 100.495335, 13.830900, 100.496490, 13.830482, 100.496817,
+    13.827721, 100.498535, 13.827307, 100.498793, 13.825724, 100.499518, 13.823980, 100.500202,
+    13.821815, 100.500993, 13.821270, 100.501192, 13.819527, 100.502137, 13.818580, 100.502871,
+    13.817885, 100.503568, 13.817347, 100.504391, 13.816994, 100.505035, 13.816736, 100.505623,
+    13.816240, 100.507167, 13.816223, 100.507225, 13.815812, 100.508809, 13.815608, 100.509597,
+    13.814866, 100.511991, 13.814285, 100.513460, 13.814221, 100.513570, 13.813724, 100.514413,
+    13.813267, 100.514981, 13.813215, 100.515045, 13.812702, 100.515578, 13.812140, 100.516161,
+    13.811391, 100.516621, 13.810600, 100.516875, 13.809701, 100.517164, 13.809090, 100.517360,
+    13.808069, 100.517486, 13.807191, 100.517595, 13.805164, 100.517558, 13.804720, 100.517550,
+    13.804578, 100.517527, 13.803570, 100.517364, 13.802877, 100.517253, 13.801088, 100.516786,
+    13.800489, 100.516533, 13.800329, 100.516465, 13.797469, 100.515236, 13.796983, 100.514952,
+    13.795863, 100.514299, 13.794240, 100.513014, 13.793739, 100.512617, 13.793002, 100.512033,
+    13.790769, 100.509931, 13.790360, 100.509547, 13.789768, 100.508989, 13.789135, 100.508380,
+    13.789080, 100.508324, 13.787873, 100.507092, 13.787524, 100.506778, 13.786315, 100.505689,
+    13.786218, 100.505611, 13.785790, 100.505291, 13.783297, 100.503662, 13.783068, 100.503512,
+    13.782272, 100.502992, 13.781874, 100.502803, 13.781075, 100.502424, 13.779816, 100.501826,
+    13.779030, 100.501453, 13.777837, 100.501042, 13.776991, 100.500747, 13.775882, 100.500360,
+    13.775146, 100.500103, 13.773409, 100.499498, 13.773070, 100.499332, 13.772887, 100.499243,
+    13.772757, 100.499180, 13.771711, 100.498625, 13.770724, 100.498103, 13.769026, 100.497203,
+    13.766316, 100.495273, 13.766162, 100.495116, 13.765527, 100.494588, 13.765500, 100.494563,
+    13.764802, 100.493938, 13.762938, 100.492268, 13.762477, 100.491739, 13.761945, 100.491129,
+    13.761903, 100.491080, 13.761852, 100.491019, 13.761174, 100.490188, 13.760949, 100.489959,
+    13.760847, 100.489881, 13.760411, 100.489546, 13.760178, 100.489367, 13.759906, 100.489176,
+    13.758692, 100.488536, 13.757122, 100.487984, 13.755693, 100.487752, 13.752461, 100.487580,
+    13.751550, 100.487655, 13.749563, 100.487885, 13.748130, 100.488208, 13.748085, 100.488225,
+    13.746857, 100.488696, 13.745453, 100.489569, 13.745268, 100.489693, 13.745102, 100.489805,
+    13.744957, 100.489902, 13.743556, 100.490909, 13.742439, 100.491903, 13.742311, 100.492026,
+    13.742025, 100.492300, 13.741152, 100.493277, 13.740837, 100.493655, 13.740753, 100.493778,
+    13.740512, 100.494130, 13.740184, 100.494764, 13.739821, 100.495795, 13.739312, 100.497663,
+    13.738889, 100.499212, 13.738710, 100.499871, 13.738695, 100.499934, 13.738068, 100.502568,
+    13.737637, 100.504051, 13.737047, 100.506079, 13.736867, 100.506554, 13.736853, 100.506591,
+    13.736171, 100.508130, 13.735446, 100.509222, 13.734420, 100.510133, 13.733058, 100.510971,
+    13.730743, 100.511911, 13.730606, 100.511967, 13.729946, 100.512149, 13.729384, 100.512287,
+    13.729052, 100.512349, 13.728908, 100.512377, 13.728372, 100.512484, 13.728331, 100.512489,
+    13.726339, 100.512736, 13.725767, 100.512762, 13.724287, 100.512705, 13.722389, 100.512632,
+    13.719341, 100.512085, 13.719311, 100.512076, 13.718317, 100.511774, 13.717515, 100.511421,
+    13.717316, 100.511323, 13.715046, 100.510133, 13.712548, 100.508360, 13.712337, 100.508188,
+    13.712323, 100.508176, 13.710381, 100.506371, 13.710054, 100.506063, 13.709219, 100.505118,
+    13.709158, 100.505050, 13.708209, 100.503914, 13.707606, 100.502961, 13.706335, 100.500709,
+    13.705296, 100.498767, 13.705152, 100.498465, 13.705142, 100.498444, 13.705118, 100.498397,
+    13.704769, 100.497732, 13.704153, 100.496681, 13.702700, 100.494310, 13.702465, 100.493968,
+    13.701379, 100.492631, 13.700917, 100.492210, 13.699694, 100.491231, 13.698826, 100.490649,
+    13.697683, 100.490131, 13.696615, 100.489878, 13.695781, 100.489840, 13.695324, 100.489915,
+  ],
 };
 
 </script>
@@ -2847,6 +3184,8 @@ window.BangkokPlacesData = [
   const { stations, runs, walkLinks } = window.BangkokRail;
   const { tagById } = window.BangkokPlaces;
   const { pointId } = window.BangkokOutings;
+  const { piers, lines: riverLines, crossings, shuttles } = window.BangkokRiver;
+  const { coordinates, approximate, centerline } = window.BangkokRiverGeography;
   const baseTiles = window.BangkokTiles;
   const tileIndex = new Map(Object.entries(window.BangkokTileIndex).map(([zoom, keys]) => [Number(zoom), new Set(keys)]));
   const tileExtent = 1024;
@@ -2881,6 +3220,51 @@ window.BangkokPlacesData = [
   const segmentPoints = new Map(runs.flatMap(run => run.segments.map(segment => [segment, polyline(segment.path)])));
   const terminals = new Set(runs.flatMap(run => [run.stations[0].code, run.stations.at(-1).code]));
   const bounds = { nw: project(14.085, 100.235), se: project(13.455, 100.97) };
+  const pierPoints = new Map(Object.entries(coordinates).map(([id, [lat, lng]]) => [
+    id, { ...piers[id], lat, lng, isPier: true, approximate: approximate.includes(id) }
+  ]));
+  const landmarkPiers = new Set(["N33", "N30", "N13", "N5", "CEN", "wat-arun", "iconsiam", "asiatique"]);
+  const riverCenter = polyline(centerline);
+
+  // Find the nearest point on the river so lines follow bends between stops.
+  function riverPosition(id) {
+    const pier = pierPoints.get(id);
+    const point = project(pier.lat, pier.lng);
+    let nearest;
+    for (let i = 0; i < riverCenter.length - 1; i++) {
+      const a = riverCenter[i];
+      const b = riverCenter[i + 1];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const t = clamp(((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy), 0, 1);
+      const x = a.x + t * dx;
+      const y = a.y + t * dy;
+      const distance = (x - point.x) ** 2 + (y - point.y) ** 2;
+      if (!nearest || distance < nearest.distance) nearest = { x, y, distance, index: i + t };
+    }
+    return nearest;
+  }
+
+  function riverPath(a, b) {
+    const [start, end] = [riverPosition(a), riverPosition(b)].sort((left, right) => left.index - right.index);
+    return [start, ...riverCenter.slice(Math.floor(start.index) + 1, Math.ceil(end.index)), end];
+  }
+
+  const riverTracks = riverLines.map(line => ({
+    ...line, path: riverPath(line.stops[0], line.stops.at(-1))
+  }));
+  const networkRiverPath = riverPath("N33", "siam-charoen");
+  const crossingIds = new Set([...crossings, ...shuttles].flatMap(route => route.slice(0, 2)));
+  const crossingPaths = [...crossings, ...shuttles].flatMap(([a, b], index) => {
+    if (!pierPoints.has(a) || !pierPoints.has(b)) return [];
+    const endpoints = [a, b].map(id => {
+      const { lat, lng } = pierPoints.get(id);
+      return project(lat, lng);
+    });
+    const isShuttle = index >= crossings.length;
+    if (isShuttle && a === "CEN") return [{ path: riverPath(a, b), isShuttle }];
+    return [{ path: endpoints, isShuttle }];
+  });
 
   const paint = [
     ["green", "#e1e9dc"],
@@ -2928,10 +3312,14 @@ window.BangkokPlacesData = [
       this.pointers = new Map();
       this.visibleLines = new Set(runs.map(run => run.line.id));
       this.railVisible = true;
+      this.riverVisible = true;
+      this.riverLine = "all";
+      this.pierPoints = pierPoints;
       this.frame = null;
       this.pickedMarkers = [];
       this.stationLabels = [];
       this.pickedPlaces = [];
+      this.pickedPiers = [];
       this.placeMarkers = [];
       this.endpointPoints = [];
       this.route = null;
@@ -2980,7 +3368,7 @@ window.BangkokPlacesData = [
     }
 
     pointScreen(point) {
-      return point.code ? this.stationScreen(point) : this.screen(project(point.lat, point.lng));
+      return point.code && !point.isPier ? this.stationScreen(point) : this.screen(project(point.lat, point.lng));
     }
 
     fromScreen(x, y) {
@@ -3258,6 +3646,100 @@ window.BangkokPlacesData = [
       ctx.stroke();
     }
 
+    strokeRiver(path, color, width, offset = 0) {
+      if (path.length < 2) return;
+      const ctx = this.context;
+      const points = path.map(point => this.screen(point));
+      ctx.beginPath();
+      for (const [index, point] of points.entries()) {
+        const previous = points[Math.max(0, index - 1)];
+        const next = points[Math.min(points.length - 1, index + 1)];
+        const dx = next.x - previous.x;
+        const dy = next.y - previous.y;
+        const scale = offset / (Math.hypot(dx, dy) || 1);
+        const x = point.x - dy * scale;
+        const y = point.y + dx * scale;
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+
+    drawRiverLines() {
+      if (!this.riverVisible) return;
+      const ctx = this.context;
+      const selectingAll = this.riverLine === "all";
+      ctx.save();
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      if (selectingAll && this.zoom < 13) {
+        this.strokeRiver(networkRiverPath, "#f8ffff", 5);
+        this.strokeRiver(networkRiverPath, "#267487", 2.8);
+      } else {
+        const spacing = clamp((this.zoom - 12) * 1.1, 1.45, 3.2);
+        const tracks = selectingAll ? riverTracks : riverTracks.filter(line => line.id === this.riverLine);
+        const center = (tracks.length - 1) / 2;
+        const width = selectingAll ? Math.min(2.5, spacing) : 3.4;
+        for (const [index, line] of tracks.entries()) {
+          this.strokeRiver(line.path, "#fffefa", width + 1.2, (index - center) * spacing);
+        }
+        for (const [index, line] of tracks.entries()) {
+          this.strokeRiver(line.path, line.color, width, (index - center) * spacing);
+        }
+      }
+      if (selectingAll || this.riverLine === "crossings") {
+        for (const { path, isShuttle } of crossingPaths) {
+          // Avoid drawing the shuttles over the main corridor at the overview scale.
+          if (isShuttle && selectingAll && this.zoom < 13) continue;
+          ctx.setLineDash([3.5, 3]);
+          this.strokeRiver(path, "#f6ffff", 3);
+          this.strokeRiver(path, isShuttle ? "#305e87" : "#236f7b", 1.65);
+        }
+      }
+      ctx.restore();
+    }
+
+    drawPiers() {
+      this.pickedPiers = [];
+      if (!this.riverVisible) return;
+      const line = riverTracks.find(item => item.id === this.riverLine);
+      const visible = line ? new Set(line.stops) : this.riverLine === "crossings" ? crossingIds : null;
+      const ctx = this.context;
+      const color = line?.color || "#155c70";
+      for (const pier of pierPoints.values()) {
+        if (visible && !visible.has(pier.id)) continue;
+        const { x, y } = this.pointScreen(pier);
+        if (x < -10 || y < -10 || x > this.width + 10 || y > this.height + 10) continue;
+        const selected = this.activePier === pier.id;
+        const size = selected ? 6 : this.zoom >= 13.2 ? 4.8 : 3.3;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = pier.approximate ? "#fff" : color;
+        ctx.fillRect(-size / 1.4, -size / 1.4, size * 1.4, size * 1.4);
+        ctx.strokeStyle = pier.approximate ? color : "#fff";
+        ctx.lineWidth = selected ? 2 : 1.15;
+        ctx.strokeRect(-size / 1.4, -size / 1.4, size * 1.4, size * 1.4);
+        ctx.restore();
+        const hit = { x, y, pier };
+        this.pickedPiers.push(hit);
+        if (!selected && this.zoom < (landmarkPiers.has(pier.id) || line ? 12.35 : 14.25)) continue;
+        const label = pier.code && this.zoom < 14 ? pier.code : pier.name;
+        ctx.font = `690 11px ${typeface}`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        const width = ctx.measureText(label).width;
+        for (const left of [x + 8, x - width - 8]) {
+          if (!this.reserveLabel(left - 3, y - 7, width + 6, 14)) continue;
+          this.text(label, left, y, "#145264", 3.5);
+          hit.label = { left: left - 3, right: left + width + 3, top: y - 8, bottom: y + 8 };
+          break;
+        }
+      }
+    }
+
     connector(from, to, emphasized) {
       const a = this.pointScreen(from);
       const b = this.pointScreen(to);
@@ -3511,7 +3993,9 @@ window.BangkokPlacesData = [
         { x: 0, y: this.height - 26, w: this.width, h: 26 }
       ];
       this.routeLines();
+      this.drawRiverLines();
       this.drawStations();
+      this.drawPiers();
       this.drawPlaces();
       this.drawMapLabels(tiles);
       this.drawLocation();
@@ -3542,7 +4026,17 @@ window.BangkokPlacesData = [
           closest = dot.station;
         }
       }
+      for (const pier of this.pickedPiers) {
+        const delta = Math.hypot(pier.x - point.x, pier.y - point.y);
+        if (delta <= radius && delta < best) {
+          best = delta;
+          closest = pier.pier;
+        }
+      }
       if (closest) return closest;
+      const labeledPier = this.pickedPiers.find(({ label }) => label &&
+        point.x >= label.left && point.x <= label.right && point.y >= label.top && point.y <= label.bottom);
+      if (labeledPier) return labeledPier.pier;
       return this.stationLabels.find(item => point.x >= item.x && point.x <= item.x + item.w && point.y >= item.y && point.y <= item.y + item.h)?.dot.station ?? null;
     }
 
@@ -3628,10 +4122,45 @@ window.BangkokPlacesData = [
 <script>
 "use strict";
 
+(() => {
+  const toggle = document.getElementById("site-menu-toggle");
+  const menu = document.getElementById("site-menu");
+  const isOpen = () => toggle.getAttribute("aria-expanded") === "true";
+  const setOpen = open => {
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Закрыть меню" : "Открыть меню");
+  };
+
+  toggle.addEventListener("click", () => setOpen(!isOpen()));
+  menu.addEventListener("click", event => {
+    if (!isOpen() || !event.target.closest("a, button")) return;
+    setOpen(false);
+    if (menu.contains(document.activeElement) || document.activeElement === document.body) {
+      toggle.focus({ preventScroll: true });
+    }
+  });
+  document.addEventListener("pointerdown", event => {
+    if (isOpen() && !menu.contains(event.target) && !toggle.contains(event.target)) setOpen(false);
+  });
+  document.addEventListener("keydown", event => {
+    if (!isOpen() || event.key !== "Escape") return;
+    event.stopImmediatePropagation();
+    setOpen(false);
+    toggle.focus({ preventScroll: true });
+  });
+  matchMedia("(max-width: 780px), (max-height: 480px) and (pointer: coarse)")
+    .addEventListener("change", () => setOpen(false));
+})();
+
+</script>
+<script>
+"use strict";
+
 (function startPlanner() {
   const { lines, stations, stationByCode, searchStations, nearestStation } = window.BangkokRail;
   const { tags, tagById, placeById, searchPlaces, onMap, canVisit, today, mapsLink, saveAnnotation } = window.BangkokPlaces;
   const { planTrip, pointId } = window.BangkokOutings;
+  const { lines: riverLines, crossings, shuttles } = window.BangkokRiver;
   const byId = id => document.getElementById(id);
   const escapeText = value => String(value).replace(/[&<>"']/g, character =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
@@ -3649,6 +4178,7 @@ window.BangkokPlacesData = [
   const stationCard = byId("station-card");
   const layers = byId("layers-panel");
   const layersToggle = byId("layers-toggle");
+  const riverPage = document.querySelector(".river-nav").getAttribute("href");
   const railToggle = byId("rail-toggle");
   const fitNetwork = byId("fit-network");
   const locationButton = byId("locate");
@@ -3668,6 +4198,8 @@ window.BangkokPlacesData = [
   const selectedTags = new Set();
   const pinned = new Set();
   let railVisible = true;
+  let riverVisible = true;
+  let riverLine = "all";
   const fields = ["from", "to"].map(key => {
     const input = byId(key);
     return {
@@ -3753,10 +4285,11 @@ window.BangkokPlacesData = [
   function updateMap() {
     const visiblePlaces = catalogOpen ? catalogMatches.filter(onMap) : [...pinned];
     map.setState({
-      visibleLines, railVisible, endpoints, route,
+      visibleLines, railVisible, riverVisible, riverLine, endpoints, route,
       endpointPoints: [pointById(endpoints.from), pointById(endpoints.to)],
-      activeStation: selectedPoint?.code ?? null,
-      activePlace: selectedPoint?.id && selectedPoint.id !== "here" ? selectedPoint : null,
+      activeStation: selectedPoint?.isPier ? null : selectedPoint?.code ?? null,
+      activePier: selectedPoint?.isPier ? selectedPoint.id : null,
+      activePlace: selectedPoint?.id && !selectedPoint.isPier && selectedPoint.id !== "here" ? selectedPoint : null,
       placeMarkers: visiblePlaces
     });
     const focusButton = byId("fit-route");
@@ -3888,7 +4421,7 @@ window.BangkokPlacesData = [
   function closePoint() {
     selectedPoint = null;
     stationCard.hidden = true;
-    map.setState({ activeStation: null, activePlace: null });
+    map.setState({ activeStation: null, activePlace: null, activePier: null });
   }
 
   function showPoint(point) {
@@ -3897,9 +4430,14 @@ window.BangkokPlacesData = [
       return;
     }
     selectedPoint = point;
-    map.setState({ activeStation: point.code ?? null, activePlace: point.code ? null : point });
-    stationCard.classList.toggle("place-card", !point.code);
-    stationCard.innerHTML = point.code ? stationDetails(point) : placeDetails(point);
+    map.setState({
+      activeStation: point.isPier ? null : point.code ?? null,
+      activePlace: point.isPier || point.code ? null : point,
+      activePier: point.isPier ? point.id : null
+    });
+    stationCard.classList.toggle("place-card", !point.isPier && !point.code);
+    stationCard.classList.toggle("pier-map-card", Boolean(point.isPier));
+    stationCard.innerHTML = point.isPier ? pierDetails(point) : point.code ? stationDetails(point) : placeDetails(point);
     stationCard.hidden = false;
     positionPointCard();
   }
@@ -3918,6 +4456,26 @@ window.BangkokPlacesData = [
         <button type="button" data-action="to">Сюда</button>
         <button class="station-detail" type="button" data-action="detail" aria-label="Приблизить улицы рядом со станцией" title="Улицы рядом">${icon("plus")}</button>
       </div>`;
+  }
+
+  function pierDetails(pier) {
+    const services = riverLines.filter(line => line.stops.includes(pier.id));
+    const hasFerry = crossings.some(([a, b]) => a === pier.id || b === pier.id);
+    const hasShuttle = shuttles.some(([a, b]) => a === pier.id || b === pier.id);
+    const badges = [
+      ...services.map(line => badge(line, line.name + (line.limited.includes(pier.id) ? " · отдельные рейсы" : ""))),
+      hasFerry ? badge({ color: "#236f7b" }, "Переправа") : "",
+      hasShuttle ? badge({ color: "#305e87" }, "Шаттл") : ""
+    ].join("");
+    return `
+      <button class="button-icon" type="button" data-action="close" aria-label="Закрыть карточку причала">${icon("clear")}</button>
+      <h2>${escapeText(pier.name)}</h2>
+      <p>${pier.code ? `<b>${escapeText(pier.code)}</b> · ` : ""}<span lang="th">${escapeText(pier.thai)}</span></p>
+      ${pier.rail ? `<p>${escapeText(pier.rail)}</p>` : ""}
+      ${pier.id === "N1" ? "<p>Закрыт на ремонт по данным Express Boat.</p>" : ""}
+      ${pier.approximate ? "<p>Местоположение приблизительное.</p>" : ""}
+      <div class="line-badges">${badges}</div>
+      <div class="place-links"><a href="${riverPage}?pier=${encodeURIComponent(pier.id)}">Причал на схеме</a></div>`;
   }
 
   const dateLabel = new Intl.DateTimeFormat("ru", { day: "numeric", month: "long", timeZone: "UTC" });
@@ -4418,11 +4976,11 @@ window.BangkokPlacesData = [
   });
 
   function updateLayers() {
-    const count = visibleLines.size;
-    layersToggle.querySelector("span").textContent = count === lines.length
-      ? "Все линии"
-      : `${count} ${plural(count, "линия", "линии", "линий")}`;
-    for (const box of layers.querySelectorAll("input")) box.checked = visibleLines.has(box.value);
+    for (const box of layers.querySelectorAll("[data-rail-line]")) box.checked = visibleLines.has(box.value);
+    riverToggle.checked = riverVisible;
+    riverSelector.value = riverLine;
+    riverSelector.disabled = !riverVisible;
+    railLayers.hidden = !railVisible;
     updateMap();
   }
 
@@ -4431,14 +4989,39 @@ window.BangkokPlacesData = [
     layersToggle.setAttribute("aria-expanded", String(open));
   }
 
-  layers.innerHTML = '<button class="show-all" type="button">Показать все линии</button>' + lines.map(line =>
-    `<label class="layer-option">${dot(line)}${escapeText(lineName(line))}<input type="checkbox" value="${line.id}" checked></label>`).join("");
+  layers.innerHTML = `
+    <label class="layer-option">${dot({ color: "#236f7b" })}Лодки и причалы<input id="river-toggle" type="checkbox" checked></label>
+    <label class="river-layer-choice" for="river-lines">Речные линии</label>
+    <select id="river-lines">
+      <option value="all">Все речные маршруты</option>
+      <option value="crossings">Переправы и шаттлы</option>
+      ${riverLines.map(line => `<option value="${line.id}">${escapeText(line.name)}</option>`).join("")}
+    </select>
+    <div id="rail-layers">
+      <button class="show-all" type="button">Показать все линии метро</button>
+      ${lines.map(line => `<label class="layer-option">${dot(line)}${escapeText(lineName(line))}<input type="checkbox" value="${line.id}" data-rail-line checked></label>`).join("")}
+    </div>`;
+  const riverToggle = byId("river-toggle");
+  const riverSelector = byId("river-lines");
+  const railLayers = byId("rail-layers");
+  riverToggle.addEventListener("change", () => {
+    riverVisible = riverToggle.checked;
+    if (!riverVisible && selectedPoint?.isPier) closePoint();
+    updateLayers();
+  });
+  riverSelector.addEventListener("change", () => {
+    riverLine = riverSelector.value;
+    if (selectedPoint?.isPier) closePoint();
+    updateLayers();
+    fitRiver();
+  });
   layers.querySelector(".show-all").addEventListener("click", () => {
     for (const line of lines) visibleLines.add(line.id);
     updateLayers();
   });
   layers.addEventListener("change", event => {
     const box = event.target;
+    if (!box.hasAttribute("data-rail-line")) return;
     if (box.checked) visibleLines.add(box.value);
     else visibleLines.delete(box.value);
     updateLayers();
@@ -4447,11 +5030,10 @@ window.BangkokPlacesData = [
   railToggle.addEventListener("click", () => {
     railVisible = !railVisible;
     toggleLayers(false);
-    if (!railVisible && selectedPoint?.code) closePoint();
-    layersToggle.parentElement.hidden = !railVisible;
+    if (!railVisible && selectedPoint?.code && !selectedPoint.isPier) closePoint();
     fitNetwork.hidden = !railVisible;
     railToggle.querySelector("span").textContent = railVisible ? "Скрыть метро" : "Показать метро";
-    updateMap();
+    updateLayers();
   });
   document.addEventListener("pointerdown", event => {
     if (!layersToggle.parentElement.contains(event.target)) toggleLayers(false);
@@ -4473,6 +5055,13 @@ window.BangkokPlacesData = [
     const showing = stations.filter(station => station.lines.some(line => visibleLines.has(line.id)));
     map.fit(showing.length ? showing : stations, 13);
   });
+
+  function fitRiver() {
+    const line = riverLines.find(item => item.id === riverLine);
+    const ids = line?.stops ?? (riverLine === "crossings" ? [...crossings, ...shuttles].flatMap(([a, b]) => [a, b]) : []);
+    const points = ids.length ? ids.map(id => map.pierPoints.get(id)).filter(Boolean) : [...map.pierPoints.values()];
+    map.fit(points, 14.35);
+  }
   byId("fit-route").addEventListener("click", () => catalogOpen ? fitPlaces() : fitRoute());
 
   function showLocation(position) {
@@ -4611,20 +5200,19 @@ window.BangkokPlacesData = [
   const offlineSave = byId("offline-save");
   if (offlineSave && window.isSecureContext && "serviceWorker" in navigator && "caches" in window) {
     const status = byId("offline-status");
-    const bundledMap = byId("offline-download").href;
-    const canonicalMap = bundledMap.replace(/\.html$/, "");
-    const cacheName = "bangkok-rail-offline";
+    const bundledPages = ["bangkok-rail-offline.html", "bangkok-river-offline.html"].map(name => new URL(name, location.href).href);
+    const cacheName = "bangkok-rail-offline-v2";
     function showOfflineSaved() {
       offlineSave.textContent = "Обновить офлайн-копию";
-      status.textContent = "Карта сохранена. Эту же страницу можно открыть без интернета.";
+      status.textContent = "Карты метро и причалов сохранены. Их можно открыть без интернета.";
       status.hidden = false;
     }
 
     offlineSave.hidden = false;
     offlineSave.disabled = true;
-    Promise.all([navigator.serviceWorker.getRegistration(), caches.match(bundledMap, { cacheName })])
-      .then(([registration, copy]) => {
-        if (registration?.active && copy) showOfflineSaved();
+    Promise.all([navigator.serviceWorker.getRegistration(), ...bundledPages.map(url => caches.match(url, { cacheName }))])
+      .then(([registration, ...copies]) => {
+        if (registration?.active && copies.every(Boolean)) showOfflineSaved();
       })
       .catch(() => { /* The save attempt reports storage errors. */ })
       .finally(() => { offlineSave.disabled = false; });
@@ -4632,19 +5220,21 @@ window.BangkokPlacesData = [
     offlineSave.addEventListener("click", async () => {
       offlineSave.disabled = true;
       status.hidden = false;
-      status.textContent = "Сохраняем карту и улицы…";
+      status.textContent = "Сохраняем карты метро и причалов…";
       try {
         await navigator.serviceWorker.register("./offline-sw.js");
-        const response = await fetch(bundledMap, { cache: "reload" });
-        const contentType = response.headers.get("content-type");
-        if (response.status !== 200 || !response.body || !contentType?.includes("text/html") ||
-            (response.url !== bundledMap && response.url !== canonicalMap)) {
-          throw new Error("Offline HTML is unavailable.");
-        }
-        // Store the document as a fresh response so it can serve a navigation after a redirect.
-        const copy = new Response(response.body, { headers: { "Content-Type": contentType } });
+        const copies = await Promise.all(bundledPages.map(async url => {
+          const response = await fetch(url, { cache: "reload" });
+          const contentType = response.headers.get("content-type");
+          if (!response.ok || !response.body || !contentType?.includes("text/html") ||
+              (response.url !== url && response.url !== url.replace(/\.html$/, ""))) {
+            throw new Error("Offline HTML is unavailable.");
+          }
+          // A fresh response can serve the original navigation after a redirect.
+          return new Response(response.body, { headers: { "Content-Type": contentType } });
+        }));
         const cache = await caches.open(cacheName);
-        await cache.put(bundledMap, copy);
+        await Promise.all(bundledPages.map((url, index) => cache.put(url, copies[index])));
         await navigator.serviceWorker.ready;
         showOfflineSaved();
       } catch {
@@ -4659,6 +5249,19 @@ window.BangkokPlacesData = [
   document.querySelector(".network-lines").innerHTML = ["#6c9e31", "#2259b3", "#cf527f"]
     .map((color, index) => `<i style="--route-color:${color};--sample-width:${21 - index * 3}px"></i>`).join("");
   renderVia();
+  const params = new URLSearchParams(location.search);
+  const initialPier = map.pierPoints.get(params.get("pier"));
+  const initialRiverLine = params.get("river");
+  if (initialPier) {
+    setMobileMapView(true);
+    map.focus(initialPier, 15.15);
+    showPoint(initialPier);
+  } else if (initialRiverLine && [...riverSelector.options].some(option => option.value === initialRiverLine)) {
+    riverLine = initialRiverLine;
+    setMobileMapView(true);
+    updateLayers();
+    fitRiver();
+  }
   updateMap();
 })();
 

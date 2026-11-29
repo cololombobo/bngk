@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f6f0">
+  <meta name="description" content="Схема речных лодок, причалов и переправ Бангкока на Чаупхрае.">
+  <title>Речные маршруты Бангкока · Bangkok Rail</title>
+<style>
+:root {
+  color-scheme: light;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ink: #192d2d;
+  --muted: #4a6261;
+  --paper: #f6f6f0;
+  --panel: #fff;
+  --line: #dfe7df;
+  --soft: #eef5ee;
+  --accent: #184d48;
+  --focus: #a95115;
+  --track-width: 1.72rem;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); }
+[hidden] { display: none !important; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+h1, h2, h3, p { margin: 0; }
+
+.river-topbar, .river-page {
+  width: min(74rem, 100%);
+  margin: 0 auto;
+  padding-inline: max(1.15rem, env(safe-area-inset-left)) max(1.15rem, env(safe-area-inset-right));
+}
+
+.river-topbar {
+  position: relative;
+  min-height: 4.3rem;
+  padding-top: env(safe-area-inset-top, 0px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  gap: .8rem;
+}
+
+.river-brand {
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: -.05em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.river-topbar nav, .panel-tabs { display: flex; align-items: stretch; gap: .35rem; }
+.river-topbar nav a, .panel-tabs button, .control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: .65rem;
+  padding: .4rem .75rem;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 680;
+  font-size: .9rem;
+  text-decoration: none;
+}
+
+.river-topbar nav [aria-current="page"], .panel-tabs [aria-pressed="true"], .control {
+  background: var(--soft);
+  border-color: #cfdfd5;
+}
+.river-topbar nav a:hover, .panel-tabs button:hover, .control:hover { background: #e6efe8; }
+
+.river-intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 1rem;
+  padding-block: clamp(1.5rem, 4vw, 3rem) 1.5rem;
+}
+
+.river-intro h1 { font-size: clamp(1.95rem, 4.9vw, 3.6rem); letter-spacing: -.055em; line-height: 1.02; }
+.river-intro p, .panel-heading p, .river-footer p { margin-top: .65rem; color: var(--muted); line-height: 1.45; }
+.river-map-link { flex: 0 0 auto; }
+
+.river-layout { display: grid; grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.river-controls, .river-panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--panel);
+  box-shadow: 0 2px 9px #17302b0a;
+}
+.river-controls { padding: 1rem; }
+.river-controls label { display: block; margin-bottom: .5rem; font-weight: 750; }
+.river-controls input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #aabeb4;
+  border-radius: .63rem;
+  padding: .55rem .65rem;
+  background: #fbfcfa;
+}
+#line-controls { display: grid; gap: .3rem; margin-top: 1rem; }
+.line-choice, .search-hit {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: .55rem;
+  padding: .4rem .55rem;
+  background: transparent;
+  text-align: left;
+  font-size: .9rem;
+}
+.line-choice[aria-pressed="true"], .line-choice:hover, .search-hit:hover { border-color: #d4e2d9; background: var(--soft); }
+.line-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: 1.55rem;
+  height: 1.55rem;
+  padding-inline: .12rem;
+  border-radius: .38rem;
+  background: var(--route-color);
+  color: #fff;
+  font-weight: 800;
+  font-size: .78rem;
+  white-space: nowrap;
+}
+#search-results { display: grid; gap: .15rem; margin-top: .4rem; }
+#search-results p { padding: .5rem; color: var(--muted); font-size: .9rem; }
+.search-hit { justify-content: space-between; }
+
+.panel-tabs { padding: .7rem; border-bottom: 1px solid var(--line); }
+.panel-tabs button { flex: 0 1 auto; min-width: 0; }
+.panel-heading { padding: 1.05rem 1rem; }
+.panel-heading h2 { font-size: clamp(1.16rem, 3vw, 1.55rem); line-height: 1.2; letter-spacing: -.02em; }
+.panel-heading p, .panel-heading a { font-size: .94rem; }
+.panel-heading a { display: inline-block; margin-top: .4rem; }
+.track-heading, .track-row {
+  display: grid;
+  grid-template-columns: repeat(var(--track-count), var(--track-width)) minmax(0, 1fr);
+  padding-inline: 1rem;
+}
+.track-heading { align-items: center; min-height: 2.35rem; background: #f1f6f0; border-block: 1px solid var(--line); }
+.track-heading .line-mark { justify-self: center; }
+.track-heading .direction {
+  margin-inline-start: .7rem;
+  color: var(--muted);
+  font-size: .84rem;
+  font-weight: 650;
+}
+.track-row { min-height: 3rem; border-bottom: 1px solid #edf1eb; }
+.track-row:has(button:hover), .track-row.is-highlighted { background: #edf6ef; }
+.track { position: relative; display: grid; place-items: center; }
+.track::before {
+  content: "";
+  position: absolute;
+  inset: -1px auto;
+  width: 4px;
+}
+.track.active::before { background: var(--route-color); }
+.track.start::before { top: 50%; }
+.track.end::before { bottom: 50%; }
+.track.stop::after, .legend-stop {
+  content: "";
+  position: relative;
+  width: .7rem;
+  height: .7rem;
+  border: 2px solid var(--route-color, var(--accent));
+  border-radius: 50%;
+  background: var(--panel);
+}
+.track.limited::after, .legend-stop.limited { border-style: dashed; }
+.pier-button {
+  min-width: 0;
+  min-height: 44px;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: .32rem .55rem .32rem .7rem;
+  overflow-wrap: anywhere;
+}
+.pier-button:focus-visible { outline-offset: -2px; border-radius: .4rem; }
+.pier-name { font-weight: 670; line-height: 1.2; }
+.pier-code {
+  display: inline-block;
+  margin-inline-start: .45rem;
+  color: var(--muted);
+  white-space: nowrap;
+  font-size: .79rem;
+  font-variant-numeric: tabular-nums;
+}
+.pier-meta { display: block; color: var(--accent); margin-top: .15rem; font-size: .83rem; line-height: 1.2; }
+.diagram-legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding: .8rem 1rem 1rem; color: var(--muted); font-size: .85rem; }
+.diagram-legend span { display: flex; align-items: center; gap: .32rem; }
+.legend-stem { width: .85rem; height: 4px; background: var(--accent); border-radius: 2px; }
+
+.crossing-group h3 { padding: .55rem 1rem; background: #f1f6f0; border-block: 1px solid var(--line); font-size: .95rem; }
+.crossing-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(2.3rem, 10%) minmax(0, 1fr);
+  min-height: 3.4rem;
+  padding-inline: .55rem;
+  border-bottom: 1px solid #edf1eb;
+}
+.crossing-row .pier-button:hover, .crossing-row.is-highlighted { background: var(--soft); }
+.crossing-row > .pier-button:first-child { text-align: right; }
+.crossing-track { position: relative; min-height: 2rem; }
+.crossing-track::before {
+  content: "";
+  position: absolute;
+  left: .2rem;
+  right: .2rem;
+  top: calc(50% - 1px);
+  border-top: 3px dashed #287e83;
+}
+.crossing-track::after {
+  content: "";
+  position: absolute;
+  left: .2rem;
+  right: .2rem;
+  top: calc(50% - .2rem);
+  height: .4rem;
+  border-inline: .38rem solid #287e83;
+  border-radius: .12rem;
+}
+.crossing-track.shuttle::before { border-top-style: solid; }
+
+.river-footer { padding: 1.35rem 0 max(1.75rem, env(safe-area-inset-bottom)); color: var(--muted); }
+.river-footer summary { cursor: pointer; color: var(--accent); font-weight: 680; }
+.river-footer ul { padding-left: 1.3rem; line-height: 1.6; }
+#pier-dialog {
+  width: min(32rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  padding: 0;
+  border: 1px solid #aebdb3;
+  border-radius: 1rem;
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: 0 1rem 3rem #0e242642;
+}
+#pier-dialog::backdrop { background: #112a2a78; }
+.pier-card { padding: 1.15rem; }
+.pier-header { display: flex; justify-content: space-between; align-items: start; gap: .7rem; }
+.pier-header h2 { font-size: 1.35rem; line-height: 1.15; }
+.pier-header p { color: var(--muted); margin-top: .3rem; }
+#pier-details { display: grid; gap: 1rem; margin-top: 1rem; }
+#pier-details h3 { font-size: .93rem; margin-bottom: .3rem; }
+#pier-details .line-choice { border-color: var(--line); margin-top: .25rem; }
+#pier-details p { line-height: 1.45; }
+.pier-warning { padding: .55rem .7rem; border-radius: .5rem; background: #fbf1dc; color: #754700; }
+.map-link { justify-self: start; }
+
+@media (min-width: 741px) and (min-height: 700px) {
+  .river-controls { position: sticky; top: 1rem; max-height: calc(100dvh - 2rem); overflow: auto; }
+}
+
+@media (max-width: 740px) {
+  :root { --track-width: 1.15rem; }
+  .river-layout { grid-template-columns: 1fr; gap: .7rem; }
+  #line-controls { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .65rem; }
+  #line-controls .line-choice { width: auto; min-height: 44px; padding-inline: .4rem; }
+  #line-controls .choice-text { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .track-heading .line-mark { min-width: 1rem; height: 1.3rem; padding-inline: 0; font-size: .65rem; }
+  .track-heading, .track-row { padding-inline: .55rem; }
+  .track-row { min-height: 2.9rem; }
+}
+
+@media (max-width: 440px) {
+  .river-topbar, .river-page { padding-inline: max(.75rem, env(safe-area-inset-left)) max(.75rem, env(safe-area-inset-right)); }
+  .river-intro { align-items: start; flex-direction: column; gap: .65rem; }
+  .river-brand { font-size: 1.12rem; }
+  .panel-tabs { padding: .5rem; }
+  .panel-tabs button { flex: 1; line-height: 1.16; padding-inline: .45rem; }
+}
+
+.site-menu-toggle, .site-menu-label { display: none; }
+
+@media (max-width: 780px), (max-height: 480px) and (pointer: coarse) {
+  .site-menu-toggle {
+    display: grid;
+    place-content: center;
+    gap: 4px;
+    width: 44px;
+    height: 44px;
+    margin-left: auto;
+    padding: 0;
+    background: #fff;
+    color: #203c32;
+    border: 1px solid #c6dacf;
+    border-radius: 11px;
+  }
+  .site-menu-toggle span { width: 19px; height: 2px; border-radius: 2px; background: currentColor; }
+  .site-menu-toggle[aria-expanded="true"] { background: #e4efe8; }
+  .site-menu:not([hidden]) {
+    display: none;
+    position: absolute;
+    z-index: 8;
+    top: calc(100% + 4px);
+    right: max(10px, env(safe-area-inset-right));
+    width: min(244px, calc(100% - 20px));
+    max-height: calc(100dvh - 76px);
+    overflow: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 7px;
+    margin: 0;
+    border: 1px solid #dce3d8;
+    border-radius: 13px;
+    background: #fff;
+    box-shadow: 0 5px 22px #23372a26;
+  }
+  .site-menu-toggle[aria-expanded="true"] + .site-menu { display: grid; }
+  .site-menu-toggle + .site-menu > a, .site-menu-toggle + .site-menu > button {
+    display: flex;
+    align-items: center;
+    justify-content: start;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    height: auto;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: none;
+    color: #203c32;
+    text-align: left;
+    font-size: .93rem;
+    font-weight: 680;
+    white-space: normal;
+  }
+  .site-menu-toggle + .site-menu > a:hover, .site-menu-toggle + .site-menu > button:hover,
+  .site-menu-toggle + .site-menu > a[aria-current="page"] {
+    background: #e4efe8;
+  }
+  .site-menu .site-menu-label { display: inline; }
+}
+
+</style>
+</head>
+<body>
+  <header class="river-topbar">
+    <a class="river-brand" href="./bangkok-rail-offline.html" data-rail-home>Bangkok Rail</a>
+    <button id="site-menu-toggle" class="site-menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="site-menu"><span></span><span></span><span></span></button>
+    <nav id="site-menu" class="site-menu" aria-label="Разделы">
+      <a href="./bangkok-rail-offline.html" data-rail-home>Метро</a>
+      <a href="" aria-current="page" data-river-home>Причалы</a>
+    </nav>
+  </header>
+  <main class="river-page">
+    <header class="river-intro">
+      <div>
+        <h1>Речные маршруты Бангкока</h1>
+        <p>Чаупхрая · от Пак Крета до Самутпракана</p>
+      </div>
+      <a class="control river-map-link" href="./bangkok-rail-offline.html?river=all" data-rail-map>На карте</a>
+    </header>
+    <div class="river-layout">
+      <aside class="river-controls" aria-label="Поиск и линии">
+        <label for="pier-search">Найти причал</label>
+        <input id="pier-search" type="search" placeholder="Название или код, например N8" autocomplete="off">
+        <div id="search-results" aria-live="polite" hidden></div>
+        <div id="line-controls" aria-label="Показать линию"></div>
+      </aside>
+      <section class="river-panel" aria-label="Схема речной сети">
+        <div class="panel-tabs" role="group" aria-label="Вид схемы">
+          <button type="button" data-view="lines" aria-pressed="true">Линии вдоль реки</button>
+          <button type="button" data-view="crossings" aria-pressed="false">Переправы и шаттлы</button>
+        </div>
+        <div id="line-diagram">
+          <div class="panel-heading">
+            <h2 id="diagram-title">Линии Чаупхраи</h2>
+            <p id="diagram-note">Нажмите на причал, чтобы увидеть его линии и пересадки.</p>
+            <a id="diagram-source" target="_blank" rel="noopener" hidden>У оператора</a>
+          </div>
+          <div class="track-heading" id="track-heading"></div>
+          <div id="track-rows"></div>
+          <div class="diagram-legend">
+            <span><i class="legend-stop"></i> Остановка</span>
+            <span><i class="legend-stop limited"></i> Отдельные рейсы</span>
+            <span><i class="legend-stem"></i> Проходит мимо</span>
+          </div>
+        </div>
+        <div id="crossing-diagram" hidden>
+          <div class="panel-heading">
+            <h2>Переправы между берегами</h2>
+            <p>Переправы из реестра Морского департамента и шаттлы к набережным. Режим работы уточняйте на месте.</p>
+          </div>
+          <div id="crossing-rows"></div>
+        </div>
+        <noscript><p class="panel-heading">Чтобы открыть схему, включите JavaScript.</p></noscript>
+      </section>
+    </div>
+    <footer class="river-footer">
+      <details>
+        <summary>Источники и обновление</summary>
+        <p>Схема условная. Данные о маршрутах сверены 29 ноября 2026 года. Переправы приведены по отчёту за 2025 год.</p>
+        <ul id="source-list"></ul>
+      </details>
+    </footer>
+  </main>
+  <dialog id="pier-dialog" aria-labelledby="pier-title">
+    <div class="pier-card">
+      <div class="pier-header">
+        <div><h2 id="pier-title"></h2><p id="pier-thai" lang="th"></p></div>
+        <form method="dialog"><button type="submit" class="control">Закрыть</button></form>
+      </div>
+      <div id="pier-details"></div>
+    </div>
+  </dialog>
+<script>
+"use strict";
+
+window.BangkokRiver = (() => {
+  const sources = {
+    express: "https://www.chaophrayaexpressboat.com/chaophrayaexpressboat",
+    tourist: "https://chaophrayatouristboat.com/tourist_boat",
+    timetable: "https://chaophrayatouristboat.com/timetable21.htm",
+    smile: "https://thaismilegroup.com/?page_id=10304",
+    ferries: "https://md.go.th/wp-content/uploads/2025/05/เล่มรายงานพึงพอใจล่าสุดข้ามฟาก-2568.pdf",
+    iconsiam: "https://iconsiam.com/en/getting-here",
+    asiatique: "https://www.asiatiquethailand.com/contact-us",
+  };
+
+  // Ordered along the river from Pak Kret toward the Gulf. Spacing on the diagram is schematic.
+  const main = [
+    ["N33", "Pak Kret", "ปากเกร็ด", "", "Пак Крет"],
+    ["N32", "Wat Klang Kret", "วัดกลางเกร็ด"],
+    ["N31/1", "Baan Pak Tiwanon", "บ้านพักข้าราชบริพารติวานนท์"],
+    ["N31", "Ministry of Commerce", "กระทรวงพาณิชย์"],
+    ["phra-nang-klao", "Phra Nang Klao Bridge", "สะพานพระนั่งเกล้า", "MRT PP08 · Phra Nang Klao Bridge"],
+    ["N30", "Nonthaburi (Pibul 3)", "นนทบุรี (พิบูลสงคราม 3)", "", "Нонтхабури Nonthaburi Municipality"],
+    ["N29/1", "Rama V", "พระราม 5", "", "Rama 5"],
+    ["N28", "Wat Kien", "วัดเขียน"],
+    ["N27", "Wat Tuek", "วัดตึก"],
+    ["N26", "Wat Khema", "วัดเขมา"],
+    ["N24", "Rama VII", "พระราม 7", "", "Rama 7"],
+    ["N23", "Wat Soi Thong", "วัดสร้อยทอง"],
+    ["N22", "Bang Pho", "บางโพ", "MRT BL09 · Bang Pho", "Bang Po"],
+    ["N21", "Kiak Kai", "เกียกกาย (วัดแก้วฟ้าฯ)", "", "Wat Kaew Fah"],
+    ["N20", "Kiew Kai Ka", "เขียวไข่กา", "", "Kheaw Khai Ka"],
+    ["N19", "Royal Irrigation Department", "กรมชลประทาน", "", "R.I.D."],
+    ["N18", "Payap", "พายัพ"],
+    ["navamindradhiraj", "Navamindradhiraj University", "มหาวิทยาลัยนวมินทราธิราช"],
+    ["N16", "Krung Thon Bridge", "สะพานกรุงธน (ซังฮี้)", "", "Sung Hi"],
+    ["N15", "Thewet", "เทเวศร์"],
+    ["rama-viii", "Rama VIII (Thonburi)", "พระราม 8 (ฝั่งธนบุรี)", "", "Rama 8"],
+    ["N13", "Phra Arthit", "พระอาทิตย์", "", "Khao San Каосан"],
+    ["N12", "Phra Pinklao", "พระปิ่นเกล้า"],
+    ["N11", "Thonburi Railway Station Pier", "ท่ารถไฟ"],
+    ["N10", "Prannok (Wang Lang)", "พรานนก (วังหลัง)", "", "Phran Nok Siriraj Ванг Ланг"],
+    ["maharaj", "Tha Maharaj", "ท่ามหาราช"],
+    ["N9", "Tha Chang", "ท่าช้าง", "", "Grand Palace Большой дворец Wat Phra Kaew"],
+    ["N8", "Tha Tien", "ท่าเตียน", "", "Wat Pho Ват Пхо"],
+    ["wat-arun", "Wat Arun", "วัดอรุณ", "", "Temple of Dawn Ват Арун Храм рассвета"],
+    ["N7", "Rajinee", "ราชินี", "MRT BL31 · Sanam Chai", "Pak Khlong Talat Flower Market цветочный рынок"],
+    ["yodpiman", "Yodpiman (Pak Khlong Talat)", "ยอดพิมาน (ปากคลองตลาด)"],
+    ["N6", "Memorial Bridge", "สะพานพุทธ"],
+    ["N5", "Ratchawong", "ราชวงศ์", "", "Ratchawongse Chinatown Yaowarat Чайнатаун"],
+    ["N4", "Marine Department", "กรมเจ้าท่า"],
+    ["N3", "Si Phraya", "สี่พระยา", "", "Sri Phraya"],
+    ["iconsiam", "ICONSIAM", "ไอคอนสยาม", "Gold Line G2 · Charoen Nakhon", "Айконсиам"],
+    ["N1", "Oriental", "โอเรียนเต็ล"],
+    ["CEN", "Sathorn (Saphan Taksin)", "สาทร (สะพานตากสิน)", "BTS S6 · Saphan Taksin", "Central Pier Сатхорн Сапхан Таксин"],
+    ["S1", "Wat Sawettachat", "วัดเศวตฉัตร", "", "Wat Sawetachat"],
+    ["worachanyawat", "Wat Worachanyawat", "วัดวรจรรยาวาส"],
+    ["asiatique", "Asiatique", "เอเชียทีค", "", "Азиатик"],
+    ["S3", "Wat Rajsingkorn", "วัดราชสิงขร", "", "Wat Ratchasingkhon"],
+    ["siam-charoen", "Siam Charoen Nakhon", "สยามเจริญนคร"],
+  ];
+
+  const ferryPiers = [
+    ["wat-toei", "Wat Toei", "วัดเตย"],
+    ["pak-kret-municipal", "Pak Kret Municipality", "เทศบาลปากเกร็ด"],
+    ["watchariwong", "Watchariwong", "วัชรีวงศ์"],
+    ["sanam-nuea", "Wat Sanam Nuea", "วัดสนามเหนือ"],
+    ["poramai", "Wat Poramai Yikawat", "วัดปรมัยยิกาวาส", "", "Koh Kret Ко Крет"],
+    ["pa-fai", "Pa Fai", "ป่าฝ้าย"],
+    ["bang-si-mueang", "Bang Si Mueang Municipality", "เทศบาลบางศรีเมือง"],
+    ["bowon-mongkhon", "Wat Bowon Mongkhon", "วัดบวรมงคล"],
+    ["phra-chan", "Tha Phra Chan (Thammasat)", "ท่าพระจันทร์ (ม.ธรรมศาสตร์)"],
+    ["wat-rakhang", "Wat Rakhang", "วัดระฆัง"],
+    ["atsadang", "Atsadang (Pak Khlong Talat)", "อัษฎางค์ (ปากคลองตลาด)"],
+    ["kanlayanamit", "Wat Kanlayanamit", "วัดกัลยาณมิตร"],
+    ["din-daeng", "Din Daeng", "ดินแดง"],
+    ["khlong-san", "Khlong San", "คลองสาน"],
+    ["wat-suwan", "Wat Suwan", "วัดสุวรรณ"],
+    ["taksin-west", "Taksin", "ตากสิน"],
+    ["sathu-pradit", "Sathu Pradit", "สาธุประดิษฐ์"],
+    ["wat-bang-phueng", "Wat Bang Phueng", "วัดบางพึ่ง"],
+    ["rama-iii", "Rama III", "พระราม 3"],
+    ["lat-pho", "Khlong Lat Pho", "คลองลัดโพธิ์"],
+    ["khlong-toei", "Khlong Toei", "คลองเตย"],
+    ["thua-pai", "Thua Pai", "ทั่วไป"],
+    ["bang-na", "Bang Na", "บางนา"],
+    ["ta-luean", "Ta Luean", "ตาเลื่อน"],
+    ["wat-bang-na-nok", "Wat Bang Na Nok", "วัดบางนานอก"],
+    ["bang-nam-phueng", "Wat Bang Nam Phueng Nok", "วัดบางน้ำผึ้งนอก", "", "Bang Kachao Банг Качао"],
+    ["phet-tra", "Phet Tra", "เภตรา", "", "Phetra"],
+    ["phra-pradaeng", "Phra Pradaeng", "พระประแดง"],
+    ["wibun-si", "Wibun Si", "วิบูลย์ศรี", "", "Wibunsri Pak Nam"],
+    ["phra-samut-chedi", "Phra Samut Chedi", "พระสมุทรเจดีย์"],
+  ];
+
+  const expressCommon = "N30 N24 N22 N21 N18 N15 N12 N11 N10 N9 N7 N5 N4 N3 CEN";
+  const yellowDay = "N30 N29/1 N28 N27 N24 N23 N22 N21 N20 N19 N18 N16 N15 rama-viii N13 N12 N11 N10 N9 N8 N7 N6 N5 N4 N3 iconsiam CEN S1 S3";
+  const restrictedStops = "N20 N19 rama-viii S1";
+  const lines = [
+    ["orange", "О", "Оранжевый флаг", "#c74b1c", "express", "Будни, утро и вечер", "N30 N29/1 N28 N27 N26 N24 N23 N22 N21 N20 N19 N18 N16 N15 rama-viii N13 N12 N11 N10 N9 N8 N7 N6 N5 N4 N3 iconsiam CEN S1 S3", restrictedStops],
+    ["yellow-peak", "Ж", "Жёлтый флаг утром и вечером", "#ad7005", "express", "Будни. Утром из Nonthaburi, вечером из Sathorn.", expressCommon],
+    ["yellow-day", "Жд", "Жёлтый флаг днём", "#a76b09", "express", "Ежедневно, график зависит от дня недели", yellowDay, restrictedStops],
+    ["green", "ЗЖ", "Зелёно-жёлтый флаг", "#487533", "express", "Будни. Утром из Pak Kret, вечером из Sathorn.", "N33 N32 N31/1 N31 phra-nang-klao " + expressCommon],
+    ["red", "К", "Красный флаг", "#b62940", "express", "По будням утром из Nonthaburi в Sathorn.", "N30 N24 N22 N21 N15 N12 N10 N7 N5 iconsiam CEN"],
+    ["blue", "Г", "Голубой туристический", "#0070a8", "tourist", "Ежедневно. У Asiatique останавливаются отдельные рейсы. Tha Tien и Yodpiman указаны в списке оператора, наличие остановки уточняйте по рейсу.", "N13 N10 maharaj N9 N8 wat-arun N7 yodpiman N5 iconsiam CEN asiatique", "N8 yodpiman asiatique"],
+    ["city", "C", "Thai Smile · City", "#008174", "smile", "Электролодка. Сверьте остановки конкретного рейса.", "N12 N10 N9 wat-arun N7 N5 iconsiam CEN worachanyawat asiatique siam-charoen", "asiatique"],
+    ["urban", "U", "Thai Smile · Urban", "#7050a6", "smile", "Электролодка. Сверьте остановки конкретного рейса.", "phra-nang-klao N30 N24 N22 N21 N18 navamindradhiraj N15 N12 N10 N8 N7 N5 N4 N3 iconsiam CEN"],
+  ].map(([id, mark, name, color, source, note, stops, limited = ""]) => ({
+    id, mark, name, color, source, note, stops: stops.split(" "), limited: limited ? limited.split(" ") : [],
+  }));
+
+  // Both endpoints follow the department's river-crossing inventory (fiscal year 2568).
+  const crossings = [
+    ["N33", "wat-toei"],
+    ["pak-kret-municipal", "watchariwong"],
+    ["sanam-nuea", "poramai"],
+    ["N32", "pa-fai"],
+    ["N30", "bang-si-mueang"],
+    ["N15", "bowon-mongkhon"],
+    ["phra-chan", "N10"],
+    ["maharaj", "N10"],
+    ["N9", "N10"],
+    ["N9", "wat-rakhang"],
+    ["N8", "wat-arun"],
+    ["atsadang", "kanlayanamit"],
+    ["N5", "din-daeng"],
+    ["N3", "khlong-san"],
+    ["N1", "wat-suwan", "Причал Oriental закрыт на ремонт по данным Express Boat. Уточняйте, откуда отправляется переправа."],
+    ["CEN", "taksin-west"],
+    ["sathu-pradit", "wat-bang-phueng"],
+    ["rama-iii", "lat-pho"],
+    ["khlong-toei", "thua-pai"],
+    ["bang-na", "ta-luean"],
+    ["wat-bang-na-nok", "bang-nam-phueng"],
+    ["phet-tra", "phra-pradaeng"],
+    ["wibun-si", "phra-samut-chedi"],
+  ];
+
+  const shuttles = [
+    ["CEN", "iconsiam", "Шаттл ICONSIAM", "iconsiam"],
+    ["N3", "iconsiam", "Шаттл ICONSIAM", "iconsiam"],
+    ["CEN", "asiatique", "Шаттл Asiatique", "asiatique"],
+  ];
+
+  const piers = Object.fromEntries([...main, ...ferryPiers].map(([id, name, thai, rail, aliases]) => [
+    id, { id, name, thai, rail, aliases, code: /^(?:[NS]\d|CEN)/.test(id) ? id : "" },
+  ]));
+
+  return { sources, piers, main: main.map(([id]) => id), lines, crossings, shuttles };
+})();
+
+</script>
+<script>
+"use strict";
+
+(() => {
+  const toggle = document.getElementById("site-menu-toggle");
+  const menu = document.getElementById("site-menu");
+  const isOpen = () => toggle.getAttribute("aria-expanded") === "true";
+  const setOpen = open => {
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Закрыть меню" : "Открыть меню");
+  };
+
+  toggle.addEventListener("click", () => setOpen(!isOpen()));
+  menu.addEventListener("click", event => {
+    if (!isOpen() || !event.target.closest("a, button")) return;
+    setOpen(false);
+    if (menu.contains(document.activeElement) || document.activeElement === document.body) {
+      toggle.focus({ preventScroll: true });
+    }
+  });
+  document.addEventListener("pointerdown", event => {
+    if (isOpen() && !menu.contains(event.target) && !toggle.contains(event.target)) setOpen(false);
+  });
+  document.addEventListener("keydown", event => {
+    if (!isOpen() || event.key !== "Escape") return;
+    event.stopImmediatePropagation();
+    setOpen(false);
+    toggle.focus({ preventScroll: true });
+  });
+  matchMedia("(max-width: 780px), (max-height: 480px) and (pointer: coarse)")
+    .addEventListener("change", () => setOpen(false));
+})();
+
+</script>
+<script>
+"use strict";
+
+(() => {
+  const { sources, piers, main, lines, crossings, shuttles } = window.BangkokRiver;
+  const byId = id => document.getElementById(id);
+  const dialog = byId("pier-dialog");
+  const search = byId("pier-search");
+  const mapLink = document.querySelector("[data-rail-map]");
+  const mapPage = mapLink.getAttribute("href").split("?")[0];
+  const groups = [
+    { name: "Пак Крет и Нонтхабури", routes: crossings.slice(0, 5) },
+    { name: "Центр Бангкока", routes: crossings.slice(5, 16) },
+    { name: "Юг Бангкока и Самутпракан", routes: crossings.slice(16) },
+    { name: "Шаттлы", routes: shuttles, shuttle: true },
+  ];
+  const tabs = [...document.querySelectorAll("[data-view]")];
+  const mainSet = new Set(main);
+  let selectedLine = "";
+  let view = "lines";
+  let highlightedPier = "";
+
+  function create(tag, className, content) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (content) element.textContent = content;
+    return element;
+  }
+
+  function setView(nextView) {
+    view = nextView;
+    byId("line-diagram").hidden = view !== "lines";
+    byId("line-controls").hidden = view !== "lines";
+    byId("crossing-diagram").hidden = view !== "crossings";
+    const mapView = view === "crossings" ? "crossings" : selectedLine || "all";
+    mapLink.href = mapPage + "?river=" + encodeURIComponent(mapView);
+    for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.view === view));
+  }
+
+  function mark(line, decorative = true) {
+    const badge = create("span", "line-mark", line.mark);
+    badge.style.setProperty("--route-color", line.color);
+    if (decorative) badge.setAttribute("aria-hidden", "true");
+    return badge;
+  }
+
+  function lineChoice(line) {
+    const button = create("button", "line-choice");
+    button.type = "button";
+    if (line) {
+      button.title = line.name;
+      button.append(mark(line), create("span", "choice-text", line.name));
+    } else {
+      button.textContent = "Все линии";
+    }
+    button.addEventListener("click", () => selectLine(line?.id || ""));
+    return button;
+  }
+
+  const lineChoices = [lineChoice(), ...lines.map(lineChoice)];
+  byId("line-controls").append(...lineChoices);
+
+  function selectLine(id) {
+    selectedLine = id;
+    setView("lines");
+    drawLines();
+  }
+
+  function pierButton(id, metadata) {
+    const pier = piers[id];
+    const button = create("button", "pier-button");
+    button.type = "button";
+    button.dataset.pier = id;
+    button.append(create("span", "pier-name", pier.name));
+    if (pier.code) button.append(create("span", "pier-code", pier.code));
+    if (metadata) button.append(create("span", "pier-meta", metadata));
+    button.addEventListener("click", () => openPier(id));
+    return button;
+  }
+
+  function drawLines() {
+    const line = lines.find(item => item.id === selectedLine);
+    const visibleLines = line ? [line] : lines;
+    for (const [index, button] of lineChoices.entries()) {
+      button.setAttribute("aria-pressed", String((lines[index - 1]?.id || "") === selectedLine));
+    }
+
+    byId("line-diagram").style.setProperty("--track-count", visibleLines.length);
+    byId("diagram-title").textContent = line?.name || "Линии Чаупхраи";
+    byId("diagram-note").textContent = line?.note || "Нажмите на причал, чтобы увидеть его линии и пересадки.";
+    const source = byId("diagram-source");
+    source.hidden = !line;
+    if (line) source.href = sources[line.source];
+
+    const headings = visibleLines.map(item => {
+      const heading = mark(item, false);
+      heading.title = item.name;
+      heading.setAttribute("aria-label", item.name);
+      return heading;
+    });
+    byId("track-heading").replaceChildren(...headings, create("span", "direction", "С севера на юг"));
+
+    const visiblePiers = line ? line.stops : main;
+    const rows = visiblePiers.map(id => {
+      const index = main.indexOf(id);
+      const pier = piers[id];
+      const row = create("div", "track-row");
+      row.classList.toggle("is-highlighted", id === highlightedPier);
+      const stoppingLines = [];
+      for (const item of visibleLines) {
+        const track = create("span", "track");
+        track.setAttribute("aria-hidden", "true");
+        track.style.setProperty("--route-color", item.color);
+        const first = item.stops[0];
+        const last = item.stops.at(-1);
+        const stopsHere = item.stops.includes(id);
+        track.classList.toggle("active", index >= main.indexOf(first) && index <= main.indexOf(last));
+        track.classList.toggle("start", id === first);
+        track.classList.toggle("end", id === last);
+        track.classList.toggle("stop", stopsHere);
+        track.classList.toggle("limited", item.limited.includes(id));
+        if (stopsHere) {
+          const limited = item.limited.includes(id) ? " · отдельные рейсы" : "";
+          track.title = item.name + limited;
+          stoppingLines.push(item.name + limited);
+        }
+        row.append(track);
+      }
+      const metadata = pier.rail || (id === "N1" ? "Закрыт на ремонт" : "");
+      const button = pierButton(id, metadata);
+      button.setAttribute("aria-label", [pier.name, pier.code, metadata, ...stoppingLines].filter(Boolean).join(", "));
+      row.append(button);
+      return row;
+    });
+    byId("track-rows").replaceChildren(...rows);
+  }
+
+  function drawCrossings() {
+    const sections = groups.map(group => {
+      const section = create("section", "crossing-group");
+      section.append(create("h3", "", group.name));
+      for (const [a, b, label] of group.routes) {
+        const row = create("div", "crossing-row");
+        row.classList.toggle("is-highlighted", [a, b].includes(highlightedPier));
+        const track = create("span", group.shuttle ? "crossing-track shuttle" : "crossing-track");
+        track.setAttribute("aria-hidden", "true");
+        row.append(pierButton(a, group.shuttle ? label : ""), track, pierButton(b));
+        section.append(row);
+      }
+      return section;
+    });
+    byId("crossing-rows").replaceChildren(...sections);
+  }
+
+  function openPier(id) {
+    const pier = piers[id];
+    byId("pier-title").textContent = pier.name + (pier.code ? " · " + pier.code : "");
+    byId("pier-thai").textContent = pier.thai;
+
+    const details = [];
+    if (pier.rail) details.push(create("p", "pier-meta", "Пересадка на " + pier.rail));
+    if (id === "N1") details.push(create("p", "pier-warning", crossings.find(route => route[0] === id)[2]));
+
+    const services = lines.filter(line => line.stops.includes(id));
+    if (services.length) {
+      const section = create("section");
+      section.append(create("h3", "", "Линии у причала"));
+      for (const line of services) {
+        const button = lineChoice(line);
+        if (line.limited.includes(id)) button.lastElementChild.append(" · отдельные рейсы");
+        button.addEventListener("click", () => {
+          dialog.close();
+          showOnDiagram(id);
+        });
+        section.append(button);
+      }
+      details.push(section);
+    }
+
+    const links = [...crossings, ...shuttles].filter(route => route.slice(0, 2).includes(id));
+    if (links.length) {
+      const section = create("section");
+      section.append(create("h3", "", "Переправы и шаттлы"));
+      for (const [a, b, label, source] of links) {
+        const other = piers[a === id ? b : a];
+        const button = create("button", "line-choice", other.name + (source ? " · " + label : ""));
+        button.type = "button";
+        button.addEventListener("click", () => openPier(other.id));
+        section.append(button);
+      }
+      details.push(section);
+    }
+
+    const onMap = create("a", "control map-link", "На карте Бангкока");
+    onMap.href = mapPage + "?pier=" + encodeURIComponent(id);
+    details.push(onMap);
+    const map = create("a", "control map-link", "Открыть в Google Maps");
+    const query = encodeURIComponent("ท่าเรือ " + pier.thai + " " + pier.name);
+    map.href = "https://www.google.com/maps/search/?api=1&query=" + query;
+    map.target = "_blank";
+    map.rel = "noopener";
+    details.push(map);
+    byId("pier-details").replaceChildren(...details);
+    if (!dialog.open) dialog.showModal();
+    else dialog.querySelector('button[type="submit"]').focus();
+  }
+
+  function showOnDiagram(id) {
+    highlightedPier = id;
+    if (mainSet.has(id)) {
+      const line = lines.find(item => item.id === selectedLine);
+      selectLine(line?.stops.includes(id) ? selectedLine : "");
+    } else {
+      drawCrossings();
+      setView("crossings");
+    }
+    const panel = byId(view === "lines" ? "track-rows" : "crossing-rows");
+    const button = [...panel.querySelectorAll("[data-pier]")].find(item => item.dataset.pier === id);
+    button?.scrollIntoView({ block: "center" });
+    button?.focus({ preventScroll: true });
+  }
+
+  const normalize = value => value.toLowerCase().normalize("NFC").replace(/[\s./()-]/g, "");
+  const pierList = Object.values(piers);
+  function updateSearch() {
+    const results = byId("search-results");
+    const term = normalize(search.value);
+    results.hidden = !term;
+    results.replaceChildren();
+    if (!term) return;
+
+    const matches = pierList.filter(pier => [pier.name, pier.thai, pier.code, pier.aliases]
+      .some(value => value && normalize(value).includes(term)));
+    matches.sort((a, b) => Number(b.code.toLowerCase() === term) - Number(a.code.toLowerCase() === term));
+    if (!matches.length) results.append(create("p", "", "Причалы не найдены."));
+    for (const pier of matches.slice(0, 8)) {
+      const button = create("button", "search-hit", pier.name);
+      button.type = "button";
+      if (pier.code) button.append(create("span", "pier-code", pier.code));
+      button.addEventListener("click", () => {
+        search.value = "";
+        updateSearch();
+        showOnDiagram(pier.id);
+        openPier(pier.id);
+      });
+      results.append(button);
+    }
+    if (matches.length > 8) results.append(create("p", "", "Уточните название или код причала."));
+  }
+
+  search.addEventListener("input", updateSearch);
+  search.addEventListener("keydown", event => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    byId("search-results").querySelector("button")?.click();
+  });
+  for (const tab of tabs) tab.addEventListener("click", () => setView(tab.dataset.view));
+
+  const sourceNames = {
+    express: "Chao Phraya Express Boat",
+    tourist: "Chao Phraya Tourist Boat",
+    timetable: "Расписание голубого туристического маршрута",
+    smile: "Thai Smile Group",
+    ferries: "Морской департамент Таиланда · отчёт о переправах",
+    iconsiam: "ICONSIAM · шаттлы",
+    asiatique: "Asiatique · шаттл",
+  };
+  for (const [key, label] of Object.entries(sourceNames)) {
+    const item = create("li");
+    const link = create("a", "", label);
+    link.href = sources[key];
+    link.target = "_blank";
+    link.rel = "noopener";
+    item.append(link);
+    byId("source-list").append(item);
+  }
+
+  drawLines();
+  drawCrossings();
+  const initialPier = new URLSearchParams(location.search).get("pier");
+  if (initialPier && Object.hasOwn(piers, initialPier)) {
+    showOnDiagram(initialPier);
+    openPier(initialPier);
+  }
+})();
+
+</script>
+</body>
+</html>

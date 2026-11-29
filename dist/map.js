@@ -4,6 +4,8 @@
   const { stations, runs, walkLinks } = window.BangkokRail;
   const { tagById } = window.BangkokPlaces;
   const { pointId } = window.BangkokOutings;
+  const { piers, lines: riverLines, crossings, shuttles } = window.BangkokRiver;
+  const { coordinates, approximate, centerline } = window.BangkokRiverGeography;
   const baseTiles = window.BangkokTiles;
   const tileIndex = new Map(Object.entries(window.BangkokTileIndex).map(([zoom, keys]) => [Number(zoom), new Set(keys)]));
   const tileExtent = 1024;
@@ -38,6 +40,51 @@
   const segmentPoints = new Map(runs.flatMap(run => run.segments.map(segment => [segment, polyline(segment.path)])));
   const terminals = new Set(runs.flatMap(run => [run.stations[0].code, run.stations.at(-1).code]));
   const bounds = { nw: project(14.085, 100.235), se: project(13.455, 100.97) };
+  const pierPoints = new Map(Object.entries(coordinates).map(([id, [lat, lng]]) => [
+    id, { ...piers[id], lat, lng, isPier: true, approximate: approximate.includes(id) }
+  ]));
+  const landmarkPiers = new Set(["N33", "N30", "N13", "N5", "CEN", "wat-arun", "iconsiam", "asiatique"]);
+  const riverCenter = polyline(centerline);
+
+  // Find the nearest point on the river so lines follow bends between stops.
+  function riverPosition(id) {
+    const pier = pierPoints.get(id);
+    const point = project(pier.lat, pier.lng);
+    let nearest;
+    for (let i = 0; i < riverCenter.length - 1; i++) {
+      const a = riverCenter[i];
+      const b = riverCenter[i + 1];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const t = clamp(((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy), 0, 1);
+      const x = a.x + t * dx;
+      const y = a.y + t * dy;
+      const distance = (x - point.x) ** 2 + (y - point.y) ** 2;
+      if (!nearest || distance < nearest.distance) nearest = { x, y, distance, index: i + t };
+    }
+    return nearest;
+  }
+
+  function riverPath(a, b) {
+    const [start, end] = [riverPosition(a), riverPosition(b)].sort((left, right) => left.index - right.index);
+    return [start, ...riverCenter.slice(Math.floor(start.index) + 1, Math.ceil(end.index)), end];
+  }
+
+  const riverTracks = riverLines.map(line => ({
+    ...line, path: riverPath(line.stops[0], line.stops.at(-1))
+  }));
+  const networkRiverPath = riverPath("N33", "siam-charoen");
+  const crossingIds = new Set([...crossings, ...shuttles].flatMap(route => route.slice(0, 2)));
+  const crossingPaths = [...crossings, ...shuttles].flatMap(([a, b], index) => {
+    if (!pierPoints.has(a) || !pierPoints.has(b)) return [];
+    const endpoints = [a, b].map(id => {
+      const { lat, lng } = pierPoints.get(id);
+      return project(lat, lng);
+    });
+    const isShuttle = index >= crossings.length;
+    if (isShuttle && a === "CEN") return [{ path: riverPath(a, b), isShuttle }];
+    return [{ path: endpoints, isShuttle }];
+  });
 
   const paint = [
     ["green", "#e1e9dc"],
@@ -85,10 +132,14 @@
       this.pointers = new Map();
       this.visibleLines = new Set(runs.map(run => run.line.id));
       this.railVisible = true;
+      this.riverVisible = true;
+      this.riverLine = "all";
+      this.pierPoints = pierPoints;
       this.frame = null;
       this.pickedMarkers = [];
       this.stationLabels = [];
       this.pickedPlaces = [];
+      this.pickedPiers = [];
       this.placeMarkers = [];
       this.endpointPoints = [];
       this.route = null;
@@ -137,7 +188,7 @@
     }
 
     pointScreen(point) {
-      return point.code ? this.stationScreen(point) : this.screen(project(point.lat, point.lng));
+      return point.code && !point.isPier ? this.stationScreen(point) : this.screen(project(point.lat, point.lng));
     }
 
     fromScreen(x, y) {
@@ -415,6 +466,100 @@
       ctx.stroke();
     }
 
+    strokeRiver(path, color, width, offset = 0) {
+      if (path.length < 2) return;
+      const ctx = this.context;
+      const points = path.map(point => this.screen(point));
+      ctx.beginPath();
+      for (const [index, point] of points.entries()) {
+        const previous = points[Math.max(0, index - 1)];
+        const next = points[Math.min(points.length - 1, index + 1)];
+        const dx = next.x - previous.x;
+        const dy = next.y - previous.y;
+        const scale = offset / (Math.hypot(dx, dy) || 1);
+        const x = point.x - dy * scale;
+        const y = point.y + dx * scale;
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+
+    drawRiverLines() {
+      if (!this.riverVisible) return;
+      const ctx = this.context;
+      const selectingAll = this.riverLine === "all";
+      ctx.save();
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      if (selectingAll && this.zoom < 13) {
+        this.strokeRiver(networkRiverPath, "#f8ffff", 5);
+        this.strokeRiver(networkRiverPath, "#267487", 2.8);
+      } else {
+        const spacing = clamp((this.zoom - 12) * 1.1, 1.45, 3.2);
+        const tracks = selectingAll ? riverTracks : riverTracks.filter(line => line.id === this.riverLine);
+        const center = (tracks.length - 1) / 2;
+        const width = selectingAll ? Math.min(2.5, spacing) : 3.4;
+        for (const [index, line] of tracks.entries()) {
+          this.strokeRiver(line.path, "#fffefa", width + 1.2, (index - center) * spacing);
+        }
+        for (const [index, line] of tracks.entries()) {
+          this.strokeRiver(line.path, line.color, width, (index - center) * spacing);
+        }
+      }
+      if (selectingAll || this.riverLine === "crossings") {
+        for (const { path, isShuttle } of crossingPaths) {
+          // Avoid drawing the shuttles over the main corridor at the overview scale.
+          if (isShuttle && selectingAll && this.zoom < 13) continue;
+          ctx.setLineDash([3.5, 3]);
+          this.strokeRiver(path, "#f6ffff", 3);
+          this.strokeRiver(path, isShuttle ? "#305e87" : "#236f7b", 1.65);
+        }
+      }
+      ctx.restore();
+    }
+
+    drawPiers() {
+      this.pickedPiers = [];
+      if (!this.riverVisible) return;
+      const line = riverTracks.find(item => item.id === this.riverLine);
+      const visible = line ? new Set(line.stops) : this.riverLine === "crossings" ? crossingIds : null;
+      const ctx = this.context;
+      const color = line?.color || "#155c70";
+      for (const pier of pierPoints.values()) {
+        if (visible && !visible.has(pier.id)) continue;
+        const { x, y } = this.pointScreen(pier);
+        if (x < -10 || y < -10 || x > this.width + 10 || y > this.height + 10) continue;
+        const selected = this.activePier === pier.id;
+        const size = selected ? 6 : this.zoom >= 13.2 ? 4.8 : 3.3;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = pier.approximate ? "#fff" : color;
+        ctx.fillRect(-size / 1.4, -size / 1.4, size * 1.4, size * 1.4);
+        ctx.strokeStyle = pier.approximate ? color : "#fff";
+        ctx.lineWidth = selected ? 2 : 1.15;
+        ctx.strokeRect(-size / 1.4, -size / 1.4, size * 1.4, size * 1.4);
+        ctx.restore();
+        const hit = { x, y, pier };
+        this.pickedPiers.push(hit);
+        if (!selected && this.zoom < (landmarkPiers.has(pier.id) || line ? 12.35 : 14.25)) continue;
+        const label = pier.code && this.zoom < 14 ? pier.code : pier.name;
+        ctx.font = `690 11px ${typeface}`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        const width = ctx.measureText(label).width;
+        for (const left of [x + 8, x - width - 8]) {
+          if (!this.reserveLabel(left - 3, y - 7, width + 6, 14)) continue;
+          this.text(label, left, y, "#145264", 3.5);
+          hit.label = { left: left - 3, right: left + width + 3, top: y - 8, bottom: y + 8 };
+          break;
+        }
+      }
+    }
+
     connector(from, to, emphasized) {
       const a = this.pointScreen(from);
       const b = this.pointScreen(to);
@@ -668,7 +813,9 @@
         { x: 0, y: this.height - 26, w: this.width, h: 26 }
       ];
       this.routeLines();
+      this.drawRiverLines();
       this.drawStations();
+      this.drawPiers();
       this.drawPlaces();
       this.drawMapLabels(tiles);
       this.drawLocation();
@@ -699,7 +846,17 @@
           closest = dot.station;
         }
       }
+      for (const pier of this.pickedPiers) {
+        const delta = Math.hypot(pier.x - point.x, pier.y - point.y);
+        if (delta <= radius && delta < best) {
+          best = delta;
+          closest = pier.pier;
+        }
+      }
       if (closest) return closest;
+      const labeledPier = this.pickedPiers.find(({ label }) => label &&
+        point.x >= label.left && point.x <= label.right && point.y >= label.top && point.y <= label.bottom);
+      if (labeledPier) return labeledPier.pier;
       return this.stationLabels.find(item => point.x >= item.x && point.x <= item.x + item.w && point.y >= item.y && point.y <= item.y + item.h)?.dot.station ?? null;
     }
 

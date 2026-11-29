@@ -65,6 +65,7 @@ button, a, input, canvas { outline-offset: 4px; }
 }
 .guide-button .icon { width: 17px; height: 17px; }
 .guide-button:hover { background: #d9e9df; }
+.river-nav { text-decoration: none; white-space: nowrap; }
 
 .workspace {
   margin: 0 max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
@@ -156,13 +157,15 @@ h1 { margin: 0; font-size: clamp(28px, 2.25vw, 34px); font-weight: 780; line-hei
 .offline-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .offline-options .map-chip { min-height: 44px; box-shadow: none; }
 .offline-options button:disabled { opacity: .65; cursor: wait; }
-.offline-download { text-decoration: none; }
 .rail-toggle { position: absolute; left: 15px; bottom: 33px; }
 .layers-wrap { position: relative; }
 .layers-panel { position: absolute; z-index: 2; left: 0; top: calc(100% + 8px); display: flex; flex-direction: column; gap: 1px; width: 214px; max-height: min(54vh, calc(var(--map-height, 460px) - 83px)); overflow: auto; overscroll-behavior: contain; background: #fff; border: 1px solid #dce3d8; border-radius: 13px; padding: 7px; box-shadow: var(--shadow); }
 .layer-option { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 6px 8px; min-height: 35px; border-radius: 6px; font-size: 12px; font-weight: 640; }
 .layer-option:hover { background: #f0f5ec; }
 .layer-option input { width: 15px; height: 15px; margin: 0 0 0 auto; accent-color: var(--pine); }
+.river-layer-choice { margin: 3px 8px 0; color: var(--muted); font-size: .8rem; }
+#river-lines { margin: 2px 7px 6px; width: calc(100% - 14px); min-height: 36px; font: inherit; font-size: .875rem; }
+#rail-layers { border-top: 1px solid #dce3d8; padding-top: 4px; }
 .show-all { padding: 6px 8px; min-height: 32px; margin-bottom: 2px; background: #eff4eb; border: none; border-radius: 7px; color: var(--pine); font-size: 12px; font-weight: 700; text-align: left; }
 .show-all:hover { background: #e5eee1; }
 .north { position: absolute; top: 17px; right: 17px; display: grid; justify-items: center; gap: 3px; color: #4e6258; font-size: 10px; font-weight: 760; pointer-events: none; }
@@ -185,6 +188,9 @@ h1 { margin: 0; font-size: clamp(28px, 2.25vw, 34px); font-weight: 780; line-hei
 .station-card .button-icon .icon { width: 16px; height: 16px; }
 .station-card h2 { font-size: 16px; line-height: 1.2; margin: 7px 23px 2px 0; color: var(--pine-dark); }
 .station-card p { margin: 3px 0 11px; font-size: 12px; color: var(--muted); }
+.pier-map-card { max-height: calc(var(--map-height, 460px) - 94px); overflow: auto; }
+.pier-map-card .line-badges { gap: 4px; padding-right: 0; }
+.pier-map-card .place-links { margin-top: 9px; }
 .station-actions { display: flex; gap: 7px; }
 .station-actions button { flex: 1; min-height: 36px; padding: 0 5px; border-radius: 8px; border: 1px solid #e2e9df; background: #edf4eb; color: var(--pine); font-size: 12px; font-weight: 720; }
 .station-actions button:hover { background: #deebdb; }
@@ -493,27 +499,8 @@ html:has(.airport-guide[open]) { overflow: hidden; }
   .brand-icon { width: 35px; height: 35px; border-radius: 10px; }
   .brand-icon .icon { width: 20px; height: 20px; }
   .city { display: none; }
-  .header-actions { gap: 3px; }
-  .location-button, .about-button { min-width: 44px; min-height: 44px; }
-  .location-button { padding: 0 9px; font-size: 12px; }
-  .view-toggle {
-    display: inline-grid;
-    place-items: center;
-    min-width: 76px;
-    min-height: 44px;
-    padding: 0 10px;
-    border: 1px solid #d7dfd3;
-    border-radius: 11px;
-    color: var(--pine);
-    background: #e8efe4;
-    font-size: 12px;
-    font-weight: 750;
-    white-space: nowrap;
-  }
-  .view-toggle:hover { background: #dfe9dc; }
-  .map-view .view-toggle { background: var(--pine); border-color: var(--pine); color: #fff; }
 
-  .workspace { margin: 0 max(10px, env(safe-area-inset-right)) max(15px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); height: auto; min-height: 0; grid-template-columns: minmax(0, 1fr); }
+  .workspace { isolation: isolate; margin: 0 max(10px, env(safe-area-inset-right)) max(15px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); height: auto; min-height: 0; grid-template-columns: minmax(0, 1fr); }
   .map { display: none; }
   .map-view .planner { display: none; }
   .map-view .workspace {
@@ -548,12 +535,6 @@ html:has(.airport-guide[open]) { overflow: hidden; }
   .trip-stop button { min-height: 36px; }
   .station-actions button { min-height: 39px; }
 }
-@media (max-width: 650px) {
-  .location-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .location-button { justify-content: center; }
-  .guide-button { padding-inline: 9px; }
-  .view-toggle { min-width: 68px; padding-inline: 7px; }
-}
 @media (max-width: 510px) {
   .airport-guide {
     width: 100%;
@@ -572,13 +553,6 @@ html:has(.airport-guide[open]) { overflow: hidden; }
   }
   .guide-route summary { padding: 10px; }
   .guide-facts { grid-column: 1 / -1; }
-}
-@media (max-width: 470px) {
-  .brand-icon { display: none; }
-}
-@media (max-width: 400px) {
-  .brand-icon { display: grid; }
-  .brand > span:last-child { display: none; }
 }
 @media (max-height: 390px) {
   .guide-header { padding-block: 10px; }

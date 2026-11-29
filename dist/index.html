@@ -7,13 +7,17 @@
   <meta name="description" content="Карта метро Бангкока и планировщик поездок с остановками в интересных местах.">
   <title>Bangkok Rail — метро и места Бангкока</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="menu.css">
   <script defer src="data.js"></script>
+  <script defer src="river-data.js"></script>
+  <script defer src="river-geography.js"></script>
   <script defer src="map-data.js"></script>
   <script defer src="routing.js"></script>
   <script defer src="places-data.js"></script>
   <script defer src="places.js"></script>
   <script defer src="outing.js"></script>
   <script defer src="map.js"></script>
+  <script defer src="menu.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -46,7 +50,9 @@
       <span>Bangkok<span class="brand-accent"> Rail</span></span>
     </a>
     <span class="city"><svg class="icon"><use href="#i-pin"/></svg> Бангкок, Таиланд</span>
-    <div class="header-actions">
+    <button id="site-menu-toggle" class="site-menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="site-menu"><span></span><span></span><span></span></button>
+    <nav id="site-menu" class="header-actions site-menu" aria-label="Разделы и действия">
+      <a class="guide-button river-nav" href="./river.html">Причалы</a>
       <button id="guide-open" class="guide-button" type="button" aria-haspopup="dialog" aria-controls="airport-guide">
         <svg class="icon" aria-hidden="true"><use href="#i-plane"/></svg> Инфо
       </button>
@@ -54,10 +60,10 @@
         <svg class="icon"><use href="#i-locate"/></svg><span>Моё местоположение</span>
       </button>
       <button id="about-open" class="button-icon about-button" type="button" title="О карте" aria-label="О карте">
-        <svg class="icon"><use href="#i-info"/></svg>
+        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span class="site-menu-label">О карте</span>
       </button>
       <button id="view-toggle" class="view-toggle" type="button" aria-controls="map" hidden>Карта</button>
-    </div>
+    </nav>
   </header>
 
   <main class="workspace">
@@ -155,13 +161,13 @@
       </div>
     </section>
 
-    <section id="map" class="map" aria-label="Карта метро и улиц Бангкока">
-      <canvas id="map-canvas" tabindex="0" aria-label="Карта. Стрелки перемещают карту, плюс и минус меняют масштаб. Поиск доступен в полях маршрута и во вкладке «Места»."></canvas>
+    <section id="map" class="map" aria-label="Карта транспорта и улиц Бангкока">
+      <canvas id="map-canvas" tabindex="0" aria-label="Карта метро и речного транспорта. Стрелки перемещают карту, плюс и минус меняют масштаб. Причалы можно найти в разделе «Причалы»."></canvas>
 
       <div class="map-toolbar">
         <div class="layers-wrap">
           <button id="layers-toggle" class="map-chip" aria-expanded="false" aria-controls="layers-panel" type="button">
-            <svg class="icon"><use href="#i-layers"/></svg><span>Все линии</span><svg class="icon dropdown-chevron"><use href="#i-chevron"/></svg>
+            <svg class="icon"><use href="#i-layers"/></svg><span>Слои карты</span><svg class="icon dropdown-chevron"><use href="#i-chevron"/></svg>
           </button>
           <section id="layers-panel" class="layers-panel" aria-label="Видимость линий" hidden></section>
         </div>
@@ -411,10 +417,10 @@
     <button id="about-close" class="button-icon dialog-close" type="button" aria-label="Закрыть"><svg class="icon"><use href="#i-clear"/></svg></button>
     <h2>О карте</h2>
     <p>Станции и геометрия линий адаптированы из открытых данных OTP Namtang от 15 ноября 2026 года. Подложка улиц основана на OpenStreetMap.</p>
+    <p>Речные маршруты показаны приблизительно по руслу Чаупхраи. Пунктир на реке обозначает переправы.</p>
     <p>Оценка маршрута учитывает поездки, пешие переходы и посещения. Пунктир показывает приблизительные пешие участки. Для определения позиции разрешите геолокацию в Safari. Координаты обрабатываются на устройстве.</p>
     <div id="offline-options" class="offline-options">
       <button id="offline-save" class="map-chip" type="button" aria-describedby="offline-status" hidden>Сохранить офлайн</button>
-      <a id="offline-download" class="map-chip offline-download" href="./bangkok-rail-offline.html" download="bangkok-rail-offline.html">Скачать HTML</a>
     </div>
     <p id="offline-status" role="status" hidden></p>
     <ul class="source-links">

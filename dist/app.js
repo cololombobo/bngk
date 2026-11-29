@@ -4,6 +4,7 @@
   const { lines, stations, stationByCode, searchStations, nearestStation } = window.BangkokRail;
   const { tags, tagById, placeById, searchPlaces, onMap, canVisit, today, mapsLink, saveAnnotation } = window.BangkokPlaces;
   const { planTrip, pointId } = window.BangkokOutings;
+  const { lines: riverLines, crossings, shuttles } = window.BangkokRiver;
   const byId = id => document.getElementById(id);
   const escapeText = value => String(value).replace(/[&<>"']/g, character =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
@@ -21,6 +22,7 @@
   const stationCard = byId("station-card");
   const layers = byId("layers-panel");
   const layersToggle = byId("layers-toggle");
+  const riverPage = document.querySelector(".river-nav").getAttribute("href");
   const railToggle = byId("rail-toggle");
   const fitNetwork = byId("fit-network");
   const locationButton = byId("locate");
@@ -40,6 +42,8 @@
   const selectedTags = new Set();
   const pinned = new Set();
   let railVisible = true;
+  let riverVisible = true;
+  let riverLine = "all";
   const fields = ["from", "to"].map(key => {
     const input = byId(key);
     return {
@@ -125,10 +129,11 @@
   function updateMap() {
     const visiblePlaces = catalogOpen ? catalogMatches.filter(onMap) : [...pinned];
     map.setState({
-      visibleLines, railVisible, endpoints, route,
+      visibleLines, railVisible, riverVisible, riverLine, endpoints, route,
       endpointPoints: [pointById(endpoints.from), pointById(endpoints.to)],
-      activeStation: selectedPoint?.code ?? null,
-      activePlace: selectedPoint?.id && selectedPoint.id !== "here" ? selectedPoint : null,
+      activeStation: selectedPoint?.isPier ? null : selectedPoint?.code ?? null,
+      activePier: selectedPoint?.isPier ? selectedPoint.id : null,
+      activePlace: selectedPoint?.id && !selectedPoint.isPier && selectedPoint.id !== "here" ? selectedPoint : null,
       placeMarkers: visiblePlaces
     });
     const focusButton = byId("fit-route");
@@ -260,7 +265,7 @@
   function closePoint() {
     selectedPoint = null;
     stationCard.hidden = true;
-    map.setState({ activeStation: null, activePlace: null });
+    map.setState({ activeStation: null, activePlace: null, activePier: null });
   }
 
   function showPoint(point) {
@@ -269,9 +274,14 @@
       return;
     }
     selectedPoint = point;
-    map.setState({ activeStation: point.code ?? null, activePlace: point.code ? null : point });
-    stationCard.classList.toggle("place-card", !point.code);
-    stationCard.innerHTML = point.code ? stationDetails(point) : placeDetails(point);
+    map.setState({
+      activeStation: point.isPier ? null : point.code ?? null,
+      activePlace: point.isPier || point.code ? null : point,
+      activePier: point.isPier ? point.id : null
+    });
+    stationCard.classList.toggle("place-card", !point.isPier && !point.code);
+    stationCard.classList.toggle("pier-map-card", Boolean(point.isPier));
+    stationCard.innerHTML = point.isPier ? pierDetails(point) : point.code ? stationDetails(point) : placeDetails(point);
     stationCard.hidden = false;
     positionPointCard();
   }
@@ -290,6 +300,26 @@
         <button type="button" data-action="to">Сюда</button>
         <button class="station-detail" type="button" data-action="detail" aria-label="Приблизить улицы рядом со станцией" title="Улицы рядом">${icon("plus")}</button>
       </div>`;
+  }
+
+  function pierDetails(pier) {
+    const services = riverLines.filter(line => line.stops.includes(pier.id));
+    const hasFerry = crossings.some(([a, b]) => a === pier.id || b === pier.id);
+    const hasShuttle = shuttles.some(([a, b]) => a === pier.id || b === pier.id);
+    const badges = [
+      ...services.map(line => badge(line, line.name + (line.limited.includes(pier.id) ? " · отдельные рейсы" : ""))),
+      hasFerry ? badge({ color: "#236f7b" }, "Переправа") : "",
+      hasShuttle ? badge({ color: "#305e87" }, "Шаттл") : ""
+    ].join("");
+    return `
+      <button class="button-icon" type="button" data-action="close" aria-label="Закрыть карточку причала">${icon("clear")}</button>
+      <h2>${escapeText(pier.name)}</h2>
+      <p>${pier.code ? `<b>${escapeText(pier.code)}</b> · ` : ""}<span lang="th">${escapeText(pier.thai)}</span></p>
+      ${pier.rail ? `<p>${escapeText(pier.rail)}</p>` : ""}
+      ${pier.id === "N1" ? "<p>Закрыт на ремонт по данным Express Boat.</p>" : ""}
+      ${pier.approximate ? "<p>Местоположение приблизительное.</p>" : ""}
+      <div class="line-badges">${badges}</div>
+      <div class="place-links"><a href="${riverPage}?pier=${encodeURIComponent(pier.id)}">Причал на схеме</a></div>`;
   }
 
   const dateLabel = new Intl.DateTimeFormat("ru", { day: "numeric", month: "long", timeZone: "UTC" });
@@ -790,11 +820,11 @@
   });
 
   function updateLayers() {
-    const count = visibleLines.size;
-    layersToggle.querySelector("span").textContent = count === lines.length
-      ? "Все линии"
-      : `${count} ${plural(count, "линия", "линии", "линий")}`;
-    for (const box of layers.querySelectorAll("input")) box.checked = visibleLines.has(box.value);
+    for (const box of layers.querySelectorAll("[data-rail-line]")) box.checked = visibleLines.has(box.value);
+    riverToggle.checked = riverVisible;
+    riverSelector.value = riverLine;
+    riverSelector.disabled = !riverVisible;
+    railLayers.hidden = !railVisible;
     updateMap();
   }
 
@@ -803,14 +833,39 @@
     layersToggle.setAttribute("aria-expanded", String(open));
   }
 
-  layers.innerHTML = '<button class="show-all" type="button">Показать все линии</button>' + lines.map(line =>
-    `<label class="layer-option">${dot(line)}${escapeText(lineName(line))}<input type="checkbox" value="${line.id}" checked></label>`).join("");
+  layers.innerHTML = `
+    <label class="layer-option">${dot({ color: "#236f7b" })}Лодки и причалы<input id="river-toggle" type="checkbox" checked></label>
+    <label class="river-layer-choice" for="river-lines">Речные линии</label>
+    <select id="river-lines">
+      <option value="all">Все речные маршруты</option>
+      <option value="crossings">Переправы и шаттлы</option>
+      ${riverLines.map(line => `<option value="${line.id}">${escapeText(line.name)}</option>`).join("")}
+    </select>
+    <div id="rail-layers">
+      <button class="show-all" type="button">Показать все линии метро</button>
+      ${lines.map(line => `<label class="layer-option">${dot(line)}${escapeText(lineName(line))}<input type="checkbox" value="${line.id}" data-rail-line checked></label>`).join("")}
+    </div>`;
+  const riverToggle = byId("river-toggle");
+  const riverSelector = byId("river-lines");
+  const railLayers = byId("rail-layers");
+  riverToggle.addEventListener("change", () => {
+    riverVisible = riverToggle.checked;
+    if (!riverVisible && selectedPoint?.isPier) closePoint();
+    updateLayers();
+  });
+  riverSelector.addEventListener("change", () => {
+    riverLine = riverSelector.value;
+    if (selectedPoint?.isPier) closePoint();
+    updateLayers();
+    fitRiver();
+  });
   layers.querySelector(".show-all").addEventListener("click", () => {
     for (const line of lines) visibleLines.add(line.id);
     updateLayers();
   });
   layers.addEventListener("change", event => {
     const box = event.target;
+    if (!box.hasAttribute("data-rail-line")) return;
     if (box.checked) visibleLines.add(box.value);
     else visibleLines.delete(box.value);
     updateLayers();
@@ -819,11 +874,10 @@
   railToggle.addEventListener("click", () => {
     railVisible = !railVisible;
     toggleLayers(false);
-    if (!railVisible && selectedPoint?.code) closePoint();
-    layersToggle.parentElement.hidden = !railVisible;
+    if (!railVisible && selectedPoint?.code && !selectedPoint.isPier) closePoint();
     fitNetwork.hidden = !railVisible;
     railToggle.querySelector("span").textContent = railVisible ? "Скрыть метро" : "Показать метро";
-    updateMap();
+    updateLayers();
   });
   document.addEventListener("pointerdown", event => {
     if (!layersToggle.parentElement.contains(event.target)) toggleLayers(false);
@@ -845,6 +899,13 @@
     const showing = stations.filter(station => station.lines.some(line => visibleLines.has(line.id)));
     map.fit(showing.length ? showing : stations, 13);
   });
+
+  function fitRiver() {
+    const line = riverLines.find(item => item.id === riverLine);
+    const ids = line?.stops ?? (riverLine === "crossings" ? [...crossings, ...shuttles].flatMap(([a, b]) => [a, b]) : []);
+    const points = ids.length ? ids.map(id => map.pierPoints.get(id)).filter(Boolean) : [...map.pierPoints.values()];
+    map.fit(points, 14.35);
+  }
   byId("fit-route").addEventListener("click", () => catalogOpen ? fitPlaces() : fitRoute());
 
   function showLocation(position) {
@@ -983,20 +1044,19 @@
   const offlineSave = byId("offline-save");
   if (offlineSave && window.isSecureContext && "serviceWorker" in navigator && "caches" in window) {
     const status = byId("offline-status");
-    const bundledMap = byId("offline-download").href;
-    const canonicalMap = bundledMap.replace(/\.html$/, "");
-    const cacheName = "bangkok-rail-offline";
+    const bundledPages = ["bangkok-rail-offline.html", "bangkok-river-offline.html"].map(name => new URL(name, location.href).href);
+    const cacheName = "bangkok-rail-offline-v2";
     function showOfflineSaved() {
       offlineSave.textContent = "Обновить офлайн-копию";
-      status.textContent = "Карта сохранена. Эту же страницу можно открыть без интернета.";
+      status.textContent = "Карты метро и причалов сохранены. Их можно открыть без интернета.";
       status.hidden = false;
     }
 
     offlineSave.hidden = false;
     offlineSave.disabled = true;
-    Promise.all([navigator.serviceWorker.getRegistration(), caches.match(bundledMap, { cacheName })])
-      .then(([registration, copy]) => {
-        if (registration?.active && copy) showOfflineSaved();
+    Promise.all([navigator.serviceWorker.getRegistration(), ...bundledPages.map(url => caches.match(url, { cacheName }))])
+      .then(([registration, ...copies]) => {
+        if (registration?.active && copies.every(Boolean)) showOfflineSaved();
       })
       .catch(() => { /* The save attempt reports storage errors. */ })
       .finally(() => { offlineSave.disabled = false; });
@@ -1004,19 +1064,21 @@
     offlineSave.addEventListener("click", async () => {
       offlineSave.disabled = true;
       status.hidden = false;
-      status.textContent = "Сохраняем карту и улицы…";
+      status.textContent = "Сохраняем карты метро и причалов…";
       try {
         await navigator.serviceWorker.register("./offline-sw.js");
-        const response = await fetch(bundledMap, { cache: "reload" });
-        const contentType = response.headers.get("content-type");
-        if (response.status !== 200 || !response.body || !contentType?.includes("text/html") ||
-            (response.url !== bundledMap && response.url !== canonicalMap)) {
-          throw new Error("Offline HTML is unavailable.");
-        }
-        // Store the document as a fresh response so it can serve a navigation after a redirect.
-        const copy = new Response(response.body, { headers: { "Content-Type": contentType } });
+        const copies = await Promise.all(bundledPages.map(async url => {
+          const response = await fetch(url, { cache: "reload" });
+          const contentType = response.headers.get("content-type");
+          if (!response.ok || !response.body || !contentType?.includes("text/html") ||
+              (response.url !== url && response.url !== url.replace(/\.html$/, ""))) {
+            throw new Error("Offline HTML is unavailable.");
+          }
+          // A fresh response can serve the original navigation after a redirect.
+          return new Response(response.body, { headers: { "Content-Type": contentType } });
+        }));
         const cache = await caches.open(cacheName);
-        await cache.put(bundledMap, copy);
+        await Promise.all(bundledPages.map((url, index) => cache.put(url, copies[index])));
         await navigator.serviceWorker.ready;
         showOfflineSaved();
       } catch {
@@ -1031,5 +1093,18 @@
   document.querySelector(".network-lines").innerHTML = ["#6c9e31", "#2259b3", "#cf527f"]
     .map((color, index) => `<i style="--route-color:${color};--sample-width:${21 - index * 3}px"></i>`).join("");
   renderVia();
+  const params = new URLSearchParams(location.search);
+  const initialPier = map.pierPoints.get(params.get("pier"));
+  const initialRiverLine = params.get("river");
+  if (initialPier) {
+    setMobileMapView(true);
+    map.focus(initialPier, 15.15);
+    showPoint(initialPier);
+  } else if (initialRiverLine && [...riverSelector.options].some(option => option.value === initialRiverLine)) {
+    riverLine = initialRiverLine;
+    setMobileMapView(true);
+    updateLayers();
+    fitRiver();
+  }
   updateMap();
 })();
