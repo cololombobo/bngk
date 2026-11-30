@@ -14,7 +14,6 @@
   const radians = Math.PI / 180;
   const worldWidth = 40075016.686;
   const typeface = 'Inter, system-ui, -apple-system, sans-serif';
-  const mutedRail = "#94a199";
   const downtown = new Set(["BL29", "BL31", "S6", "CEN", "E4", "N2", "A6", "N8", "G2", "BL20", "BL25", "E9"]);
   const keyLabels = new Map([
     ["A1", "Suvarnabhumi"], ["RN01", "Krung Thep Aphiwat"], ["PK01", "Nonthaburi Civic Ctr."],
@@ -91,15 +90,15 @@
     ["parks", "#d9e7d5"],
     ["water", "#c3dce3"],
     ["stream", "#bad6df", 0.85],
-    ["runway", "#d6d8cf", 3.5],
+    ["runway", "#d6d8cf", 3.5, "rail"],
     ["rail", "#c9ccc2", 0.85],
-    ["lane", "#fbfaf6", 0.72],
-    ["street", "#fcfbf7", 1.45],
-    ["secondary", "#e1dfd4", 2.65],
-    ["secondary", "#fffdf6", 1.75],
-    ["primary", "#dedacb", 3.65],
-    ["primary", "#fffcf1", 2.55],
-    ["highway", "#ddd7c6", 4.5],
+    ["lane", "#fbfaf6", 0.72, "road"],
+    ["street", "#fcfbf7", 1.45, "road"],
+    ["secondary", "#e1dfd4", 2.65, "road-edge"],
+    ["secondary", "#fffdf6", 1.75, "road"],
+    ["primary", "#dedacb", 3.65, "road-edge"],
+    ["primary", "#fffcf1", 2.55, "road"],
+    ["highway", "#ddd7c6", 4.5, "road-edge"],
     ["highway", "#f9edce", 3.35]
   ];
 
@@ -146,13 +145,34 @@
       this.route = null;
       this.endpoints = {};
       this.pendingFit = null;
+      this.readPalette();
       this.resize();
       this.bindGestures();
       new ResizeObserver(() => this.resize()).observe(this.container);
+      document.addEventListener("bangkok-themechange", () => {
+        this.readPalette();
+        this.requestDraw();
+      });
       window.addEventListener("online", () => {
         this.tileRetries.clear();
         this.requestDraw();
       });
+    }
+
+    readPalette() {
+      const styles = getComputedStyle(document.documentElement);
+      const get = name => styles.getPropertyValue(`--map-${name}`).trim();
+      this.paint = paint.map(([layer, fallback, width, token = layer]) => [layer, get(token) || fallback, width]);
+      this.palette = {
+        land: get("land") || "#eeeee5",
+        label: get("label"),
+        halo: get("halo") || "#f8faf4f0",
+        trackOutline: get("track-outline"),
+        mutedRail: get("muted") || "#94a199",
+        river: get("river"),
+        start: get("start"),
+        end: get("end") || "#ffd45c"
+      };
     }
 
     resize() {
@@ -330,14 +350,14 @@
       ctx.beginPath();
       ctx.rect(0, 0, size, size);
       ctx.clip();
-      ctx.fillStyle = "#eeeee5";
+      ctx.fillStyle = this.palette.land;
       ctx.fillRect(0, 0, size, size);
       const factor = size / tileExtent;
       ctx.scale(factor, factor);
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       const density = clamp(2 ** ((this.zoom - 12) / 4), 0.65, 2.45);
-      for (const [layer, color, width] of paint) {
+      for (const [layer, color, width] of this.paint) {
         const path = geometry[layer];
         if (!path || (!this.railVisible && layer === "rail")) continue;
         if (width) {
@@ -356,7 +376,7 @@
 
     drawBase() {
       const ctx = this.context;
-      ctx.fillStyle = "#eeeee5";
+      ctx.fillStyle = this.palette.land;
       ctx.fillRect(0, 0, this.width, this.height);
       const start = this.fromScreen(0, 0);
       const end = this.fromScreen(this.width, this.height);
@@ -418,7 +438,7 @@
           const width = c.measureText(text).width;
           if (this.reserveLabel(sx - width / 2 - 6, sy - 10, width + 12, 20)) {
             c.textAlign = "center";
-            this.text(text, sx, sy, color, 3);
+            this.text(text, sx, sy, this.palette.label || color, 3);
             cityWords.add(name);
           }
         }
@@ -439,7 +459,7 @@
             c.translate(sx, sy);
             c.rotate(rotation);
             c.textAlign = "center";
-            this.text(name, 0, 0, "#687369", 2.6);
+            this.text(name, 0, 0, this.palette.label || "#687369", 2.6);
             c.restore();
           }
         }
@@ -456,7 +476,7 @@
     text(text, x, y, color, outline) {
       const ctx = this.context;
       ctx.lineJoin = "round";
-      ctx.strokeStyle = "#f8faf4f0";
+      ctx.strokeStyle = this.palette.halo;
       ctx.fillStyle = color;
       ctx.lineWidth = outline;
       ctx.strokeText(text, x, y);
@@ -510,15 +530,15 @@
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
       if (selectingAll && this.zoom < 13) {
-        this.strokeRiver(networkRiverPath, "#f8ffff", 5);
-        this.strokeRiver(networkRiverPath, "#267487", 2.8);
+        this.strokeRiver(networkRiverPath, this.palette.trackOutline || "#f8ffff", 5);
+        this.strokeRiver(networkRiverPath, this.palette.river || "#267487", 2.8);
       } else {
         const spacing = clamp((this.zoom - 12) * 1.1, 1.45, 3.2);
         const tracks = selectingAll ? riverTracks : riverTracks.filter(line => line.id === this.riverLine);
         const center = (tracks.length - 1) / 2;
         const width = selectingAll ? Math.min(2.5, spacing) : 3.4;
         for (const [index, line] of tracks.entries()) {
-          this.strokeRiver(line.path, "#fffefa", width + 1.2, (index - center) * spacing);
+          this.strokeRiver(line.path, this.palette.trackOutline || "#fffefa", width + 1.2, (index - center) * spacing);
         }
         for (const [index, line] of tracks.entries()) {
           this.strokeRiver(line.path, line.color, width, (index - center) * spacing);
@@ -529,8 +549,8 @@
           // Avoid drawing the shuttles over the main corridor at the overview scale.
           if (isShuttle && selectingAll && this.zoom < 13) continue;
           ctx.setLineDash([3.5, 3]);
-          this.strokeRiver(path, "#f6ffff", 3);
-          this.strokeRiver(path, isShuttle ? "#305e87" : "#236f7b", 1.65);
+          this.strokeRiver(path, this.palette.trackOutline || "#f6ffff", 3);
+          this.strokeRiver(path, this.palette.river || (isShuttle ? "#305e87" : "#236f7b"), 1.65);
         }
       }
       ctx.restore();
@@ -542,7 +562,7 @@
       const line = riverTracks.find(item => item.id === this.riverLine);
       const visible = line ? new Set(line.stops) : this.riverLine === "crossings" ? crossingIds : null;
       const ctx = this.context;
-      const color = line?.color || "#155c70";
+      const color = line?.color || this.palette.river || "#155c70";
       for (const pier of pierPoints.values()) {
         if (visible && !visible.has(pier.id)) continue;
         const { x, y } = this.pointScreen(pier);
@@ -568,14 +588,14 @@
         const width = ctx.measureText(label).width;
         for (const left of [x + 8, x - width - 8]) {
           if (!this.reserveLabel(left - 3, y - 7, width + 6, 14)) continue;
-          this.text(label, left, y, "#145264", 3.5);
+          this.text(label, left, y, this.palette.label || "#145264", 3.5);
           hit.label = { left: left - 3, right: left + width + 3, top: y - 8, bottom: y + 8 };
           break;
         }
       }
     }
 
-    connector(from, to, emphasized, color = emphasized ? "#536559" : "#7b8a80") {
+    connector(from, to, emphasized, color = this.palette.label || (emphasized ? "#536559" : "#7b8a80")) {
       const a = this.pointScreen(from);
       const b = this.pointScreen(to);
       if (Math.hypot(a.x - b.x, a.y - b.y) < 5) return;
@@ -601,9 +621,9 @@
       const visibleRuns = this.railVisible ? runs.filter(run => this.visibleLines.has(run.line.id)) : [];
       const backgroundWidth = this.route ? width * 0.65 : width;
       ctx.globalAlpha = this.route ? 0.54 : 0.97;
-      for (const run of visibleRuns) this.track(run.segments, "#fffffc", backgroundWidth + 2.4);
+      for (const run of visibleRuns) this.track(run.segments, this.palette.trackOutline || "#fffffc", backgroundWidth + 2.4);
       for (const run of visibleRuns) {
-        this.track(run.segments, this.route ? mutedRail : run.line.color, backgroundWidth);
+        this.track(run.segments, this.route ? this.palette.mutedRail : run.line.color, backgroundWidth);
       }
       for (const { from, to } of walkLinks) {
         if (this.stationVisible(from) && this.stationVisible(to)) this.connector(from, to, false);
@@ -611,7 +631,7 @@
       ctx.globalAlpha = 1;
       for (const leg of this.route?.legs ?? []) {
         if (this.railVisible && leg.type === "ride") {
-          this.track(leg.segments, "#fffefa", width + 5);
+          this.track(leg.segments, this.palette.trackOutline || "#fffefa", width + 5);
           this.track(leg.segments, leg.line.color, width + 2.6);
         } else if (leg.type === "walk" || (this.railVisible && leg.type === "transfer")) {
           this.connector(leg.from, leg.to, true);
@@ -660,12 +680,13 @@
         const { station, x, y, selected, inRoute, endpoint, from } = dot;
         const muted = this.route && !inRoute && !endpoint && !selected;
         const visibleLine = station.lines.find(line => this.visibleLines.has(line.id));
-        const color = muted ? mutedRail : (visibleLine ?? station.lines[0]).color;
+        const color = muted ? this.palette.mutedRail : (visibleLine ?? station.lines[0]).color;
         const outline = station.interchange && !muted ? "#385347" : color;
         const radius = selected ? 6 : station.interchange ? 4.4 : this.zoom >= 14 ? 3.9 : this.zoom >= 11.4 ? 2.7 : 2.25;
         ctx.globalAlpha = muted ? 0.58 : 1;
         if (endpoint) {
-          this.circle(x, y, 11, from ? "#28463b" : "#ffd45c", "#fffefa", 2.8);
+          const fill = from ? this.palette.start || "#28463b" : this.palette.end;
+          this.circle(x, y, 11, fill, "#fffefa", 2.8);
           ctx.font = `800 11px ${typeface}`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
@@ -703,7 +724,7 @@
         ];
         for (const [left, baseline] of layouts) {
           if (!this.reserveLabel(left - 3, baseline - 7, w + 6, 14)) continue;
-          this.text(name, left, baseline, textColor, endpoint ? 4.5 : 3.6);
+          this.text(name, left, baseline, this.palette.label || textColor, endpoint ? 4.5 : 3.6);
           this.stationLabels.push({ dot, x: left - 3, y: baseline - 8, w: w + 6, h: 16 });
           drawnNames.add(name);
           break;
@@ -751,7 +772,9 @@
           this.pickedPlaces.push({ x, y, result: place, radius: 10 });
         } else {
           const radius = count >= 10 ? 13 : 11;
-          const color = cell.members.every(place => place.biennale) ? tagById.get("biennale").color : "#3e6854";
+          const color = cell.members.every(place => place.biennale)
+            ? tagById.get("biennale").color
+            : this.palette.start || "#3e6854";
           this.circle(x, y, radius, color, "#fffefa", 2.2);
           ctx.font = `750 10px ${typeface}`;
           ctx.textAlign = "center";
@@ -775,7 +798,7 @@
         }
         occupied.push(position);
         const { x, y } = position;
-        const color = place.color || (label === "A" ? "#28463b" : label === "B" ? "#825b20" :
+        const color = place.color || (label === "A" ? this.palette.start || "#28463b" : label === "B" ? "#825b20" :
           tagById.get(place.biennale ? "biennale" : place.category).color);
         const radius = label ? 11 : 8;
         if (position !== anchor) {
@@ -798,7 +821,7 @@
         ctx.textAlign = "left";
         const width = ctx.measureText(place.name).width;
         if (this.reserveLabel(x + radius + 3, y - 7, width + 6, 14)) {
-          this.text(place.name, x + radius + 5, y, "#34483e", 3.6);
+          this.text(place.name, x + radius + 5, y, this.palette.label || "#34483e", 3.6);
         }
         this.pickedPlaces.push({ x, y, result: place, radius: radius + 3 });
       }

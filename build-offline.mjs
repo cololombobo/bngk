@@ -5,9 +5,14 @@ const read = name => readFileSync(new URL(name, dist), "utf8");
 const escapeScriptEnd = text => text.replace(/<\/script/gi, "<\\/script");
 
 function inlineAssets(page, beforeScripts = "") {
+  const startupScripts = [];
   const scripts = [];
   const styles = [];
   const template = read(page)
+    .replace(/^  <script src="([^"]+)"><\/script>\n/gm, (_, source) => {
+      startupScripts.push(source);
+      return "";
+    })
     .replace(/^  <script defer src="([^"]+)"><\/script>\n/gm, (_, source) => {
       scripts.push(source);
       return "";
@@ -19,12 +24,12 @@ function inlineAssets(page, beforeScripts = "") {
   if (!scripts.length || !styles.length || !template.includes("</body>")) {
     throw new Error("Expected stylesheet, scripts and body in dist/" + page + ".");
   }
-  const runtime = scripts.map(source =>
+  const inlineScripts = sources => sources.map(source =>
     "<script>\n" + escapeScriptEnd(read(source)) + "\n</script>"
   ).join("\n");
   return template
-    .replace("</head>", () => "<style>\n" + styles.join("\n") + "\n</style>\n</head>")
-    .replace("</body>", () => beforeScripts + runtime + "\n</body>");
+    .replace("</head>", () => "<style>\n" + styles.join("\n") + "\n</style>\n" + inlineScripts(startupScripts) + "\n</head>")
+    .replace("</body>", () => beforeScripts + inlineScripts(scripts) + "\n</body>");
 }
 
 const tileIndex = read("map-data.js").match(/^window\.BangkokTileIndex=(.*);$/m);

@@ -113,7 +113,7 @@
       const restoreFocus = plannerNav.contains(activeTab) || activeTab === riverLink;
       destination.prepend(plannerNav);
       if (compact.matches) plannerNav.append(riverLink);
-      else byId("site-menu").prepend(riverLink);
+      else byId("site-menu-actions").prepend(riverLink);
       if (restoreFocus) {
         const plannerTab = catalogOpen ? placesTab : routeTab;
         const visibleTab = activeTab === mapTab && !compact.matches ? plannerTab : activeTab;

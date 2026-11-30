@@ -78,19 +78,21 @@ test("the service worker uses the saved page on 503 and preserves other server r
   const handlers = new Map();
   const copy = new Response("Saved river page");
   let cached = copy;
+  let cacheName = "bangkok-rail-offline-v7";
   let network = new Response("Server error", { status: 503 });
+  const navigator = { onLine: true, connection: { type: "wifi" } };
   const worker = createContext({
     URL,
     fetch: async () => network,
     caches: { match: async (url, options) => {
       assert.equal(url, "https://example.test/app/bangkok-river-offline.html");
-      return options.cacheName === "bangkok-rail-offline-v2" ? cached : undefined;
+      return options.cacheName === cacheName ? cached : undefined;
     } },
-    self: { registration: { scope: "https://example.test/app/" }, addEventListener: (name, handler) => handlers.set(name, handler) }
+    self: { registration: { scope: "https://example.test/app/" }, navigator, addEventListener: (name, handler) => handlers.set(name, handler) }
   });
   loadScripts(worker, "offline-sw");
   const navigate = () => new Promise(resolve => handlers.get("fetch")({
-    request: { mode: "navigate", method: "GET", url: "https://example.test/app/river.html?pier=N8" },
+    request: { mode: "navigate", method: "GET", url: "https://example.test/app/river.html?pier=N8", headers: new Headers() },
     respondWith: resolve
   }));
 
@@ -100,4 +102,8 @@ test("the service worker uses the saved page on 503 and preserves other server r
   cached = copy;
   network = new Response("Not found", { status: 404 });
   assert.equal(await navigate(), network);
+  navigator.connection.type = "cellular";
+  assert.equal(await navigate(), network);
+  cacheName = "bangkok-rail-offline-v8";
+  assert.equal(await navigate(), copy);
 });

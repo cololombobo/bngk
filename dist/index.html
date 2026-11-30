@@ -6,8 +6,10 @@
   <meta name="theme-color" content="#f6f6f0">
   <meta name="description" content="Карта метро Бангкока и планировщик поездок с остановками в интересных местах.">
   <title>Bangkok Rail — метро и места Бангкока</title>
-  <link rel="stylesheet" href="styles.css?v=7">
-  <link rel="stylesheet" href="menu.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="menu.css?v=8">
+  <link rel="stylesheet" href="theme.css?v=8">
+  <script src="theme.js?v=8"></script>
   <script defer src="data.js"></script>
   <script defer src="river-data.js"></script>
   <script defer src="river-geography.js"></script>
@@ -17,10 +19,10 @@
   <script defer src="places.js"></script>
   <script defer src="walking.js"></script>
   <script defer src="outing.js"></script>
-  <script defer src="map.js"></script>
-  <script defer src="menu.js"></script>
-  <script defer src="offline.js?v=7"></script>
-  <script defer src="app.js?v=7"></script>
+  <script defer src="map.js?v=8"></script>
+  <script defer src="menu.js?v=8"></script>
+  <script defer src="offline.js?v=8"></script>
+  <script defer src="app.js?v=8"></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -53,8 +55,7 @@
       <span>Bangkok<span class="brand-accent"> Rail</span></span>
     </a>
     <span class="city"><svg class="icon"><use href="#i-pin"/></svg> Бангкок, Таиланд</span>
-    <button id="site-menu-toggle" class="site-menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="site-menu"><span></span><span></span><span></span></button>
-    <nav id="site-menu" class="header-actions site-menu" aria-label="Разделы и действия">
+    <nav id="site-menu-actions" class="header-actions site-menu-actions" aria-label="Разделы и действия">
       <a class="guide-button river-nav" href="./river.html"><svg class="icon" aria-hidden="true"><use href="#i-boat"/></svg> Причалы</a>
       <button id="guide-open" class="guide-button" type="button" title="Как добраться из аэропорта" aria-haspopup="dialog" aria-controls="airport-guide">
         <svg class="icon" aria-hidden="true"><use href="#i-plane"/></svg><span>Инфо</span>
@@ -66,6 +67,10 @@
         <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span class="site-menu-label">О карте</span>
       </button>
     </nav>
+    <button id="site-menu-toggle" class="site-menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="site-menu"><span></span><span></span><span></span></button>
+    <div id="site-menu" class="site-menu" hidden>
+      <fieldset id="theme-picker" class="theme-picker"><legend>Цветовая схема</legend></fieldset>
+    </div>
     <div id="mobile-navigation" class="mobile-navigation"></div>
   </header>
 
