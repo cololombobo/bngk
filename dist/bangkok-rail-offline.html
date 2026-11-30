@@ -512,25 +512,6 @@ html:has(.airport-guide[open]) { overflow: hidden; }
   .brand-icon { width: 35px; height: 35px; border-radius: 10px; }
   .brand-icon .icon { width: 20px; height: 20px; }
   .city { display: none; }
-  .header-actions { gap: 4px; }
-  .header-actions .river-nav { padding: 0 8px; }
-  .header-actions button {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-  }
-  .header-actions .about-button { border: 1px solid #d7dfd3; background: #fff; }
-  .header-actions .about-button:hover { background: #eef2ec; }
-  .header-actions button span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
   .mobile-navigation { display: block; grid-column: 1 / -1; }
   .mobile-navigation .planner-nav { margin: 0; }
   .mobile-navigation .planner-nav button { min-height: 44px; }
@@ -569,9 +550,6 @@ html:has(.airport-guide[open]) { overflow: hidden; }
   .trip-stop button { min-height: 36px; }
   .station-actions button { min-height: 39px; }
 }
-@media (max-width: 399px) {
-  .topbar .brand > span:last-child { display: none; }
-}
 @media (max-width: 510px) {
   .airport-guide {
     width: 100%;
@@ -601,6 +579,68 @@ html:has(.airport-guide[open]) { overflow: hidden; }
   .planner-inner { padding-top: 21px; padding-bottom: 18px; }
   .intro { margin-bottom: 16px; }
   .examples { margin-top: 18px; padding-top: 13px; }
+}
+
+.site-menu-toggle, .site-menu-label { display: none; }
+
+@media (max-width: 780px), (max-height: 480px) and (pointer: coarse) {
+  .site-menu-toggle {
+    display: grid;
+    place-content: center;
+    gap: 4px;
+    width: 44px;
+    height: 44px;
+    margin-left: auto;
+    padding: 0;
+    background: #fff;
+    color: #203c32;
+    border: 1px solid #c6dacf;
+    border-radius: 11px;
+  }
+  .site-menu-toggle span { width: 19px; height: 2px; border-radius: 2px; background: currentColor; }
+  .site-menu-toggle[aria-expanded="true"] { background: #e4efe8; }
+  .site-menu:not([hidden]) {
+    display: none;
+    position: absolute;
+    z-index: 8;
+    top: calc(100% + 4px);
+    right: max(10px, env(safe-area-inset-right));
+    width: min(244px, calc(100% - 20px));
+    max-height: calc(100dvh - var(--mobile-topbar-height, 64px) - 12px);
+    overflow: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 7px;
+    margin: 0;
+    border: 1px solid #dce3d8;
+    border-radius: 13px;
+    background: #fff;
+    box-shadow: 0 5px 22px #23372a26;
+  }
+  .site-menu-toggle[aria-expanded="true"] + .site-menu { display: grid; }
+  .site-menu-toggle + .site-menu > a, .site-menu-toggle + .site-menu > button {
+    display: flex;
+    align-items: center;
+    justify-content: start;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    height: auto;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: none;
+    color: #203c32;
+    text-align: left;
+    font-size: .93rem;
+    font-weight: 680;
+    white-space: normal;
+  }
+  .site-menu-toggle + .site-menu > a:hover, .site-menu-toggle + .site-menu > button:hover,
+  .site-menu-toggle + .site-menu > a[aria-current="page"] {
+    background: #e4efe8;
+  }
+  .site-menu .site-menu-label { display: inline; }
 }
 
 </style>
@@ -635,7 +675,8 @@ html:has(.airport-guide[open]) { overflow: hidden; }
       <span>Bangkok<span class="brand-accent"> Rail</span></span>
     </a>
     <span class="city"><svg class="icon"><use href="#i-pin"/></svg> Бангкок, Таиланд</span>
-    <nav class="header-actions" aria-label="Причалы и справка">
+    <button id="site-menu-toggle" class="site-menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="site-menu"><span></span><span></span><span></span></button>
+    <nav id="site-menu" class="header-actions site-menu" aria-label="Разделы и действия">
       <a class="guide-button river-nav" href="./bangkok-river-offline.html">Причалы</a>
       <button id="guide-open" class="guide-button" type="button" title="Как добраться из аэропорта" aria-haspopup="dialog" aria-controls="airport-guide">
         <svg class="icon" aria-hidden="true"><use href="#i-plane"/></svg><span>Инфо</span>
@@ -644,7 +685,7 @@ html:has(.airport-guide[open]) { overflow: hidden; }
         <svg class="icon" aria-hidden="true"><use href="#i-locate"/></svg><span>Моё местоположение</span>
       </button>
       <button id="about-open" class="button-icon about-button" type="button" title="О карте" aria-label="О карте">
-        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span class="site-menu-label">О карте</span>
       </button>
     </nav>
     <div id="mobile-navigation" class="mobile-navigation"></div>
@@ -4346,11 +4387,45 @@ window.BangkokPlacesData = [
 "use strict";
 
 (() => {
+  const toggle = document.getElementById("site-menu-toggle");
+  const menu = document.getElementById("site-menu");
+  const isOpen = () => toggle.getAttribute("aria-expanded") === "true";
+  const setOpen = open => {
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Закрыть меню" : "Открыть меню");
+  };
+
+  toggle.addEventListener("click", () => setOpen(!isOpen()));
+  menu.addEventListener("click", event => {
+    if (!isOpen() || !event.target.closest("a, button")) return;
+    setOpen(false);
+    if (menu.contains(document.activeElement) || document.activeElement === document.body) {
+      toggle.focus({ preventScroll: true });
+    }
+  });
+  document.addEventListener("pointerdown", event => {
+    if (isOpen() && !menu.contains(event.target) && !toggle.contains(event.target)) setOpen(false);
+  });
+  document.addEventListener("keydown", event => {
+    if (!isOpen() || event.key !== "Escape") return;
+    event.stopImmediatePropagation();
+    setOpen(false);
+    toggle.focus({ preventScroll: true });
+  });
+  matchMedia("(max-width: 780px), (max-height: 480px) and (pointer: coarse)")
+    .addEventListener("change", () => setOpen(false));
+})();
+
+</script>
+<script>
+"use strict";
+
+(() => {
   if (!window.isSecureContext || !("serviceWorker" in navigator) || !("caches" in window)) return;
 
   const button = document.getElementById("offline-save");
   const status = document.getElementById("offline-status");
-  const cacheName = "bangkok-rail-offline-v4";
+  const cacheName = "bangkok-rail-offline-v5";
   const bundles = ["bangkok-rail-offline.html", "bangkok-river-offline.html"]
     .map(name => new URL(name, location.href).href);
   let pending;

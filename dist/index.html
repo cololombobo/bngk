@@ -7,6 +7,7 @@
   <meta name="description" content="Карта метро Бангкока и планировщик поездок с остановками в интересных местах.">
   <title>Bangkok Rail — метро и места Бангкока</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="menu.css">
   <script defer src="data.js"></script>
   <script defer src="river-data.js"></script>
   <script defer src="river-geography.js"></script>
@@ -17,6 +18,7 @@
   <script defer src="walking.js"></script>
   <script defer src="outing.js"></script>
   <script defer src="map.js"></script>
+  <script defer src="menu.js"></script>
   <script defer src="offline.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -50,7 +52,8 @@
       <span>Bangkok<span class="brand-accent"> Rail</span></span>
     </a>
     <span class="city"><svg class="icon"><use href="#i-pin"/></svg> Бангкок, Таиланд</span>
-    <nav class="header-actions" aria-label="Причалы и справка">
+    <button id="site-menu-toggle" class="site-menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="site-menu"><span></span><span></span><span></span></button>
+    <nav id="site-menu" class="header-actions site-menu" aria-label="Разделы и действия">
       <a class="guide-button river-nav" href="./river.html">Причалы</a>
       <button id="guide-open" class="guide-button" type="button" title="Как добраться из аэропорта" aria-haspopup="dialog" aria-controls="airport-guide">
         <svg class="icon" aria-hidden="true"><use href="#i-plane"/></svg><span>Инфо</span>
@@ -59,7 +62,7 @@
         <svg class="icon" aria-hidden="true"><use href="#i-locate"/></svg><span>Моё местоположение</span>
       </button>
       <button id="about-open" class="button-icon about-button" type="button" title="О карте" aria-label="О карте">
-        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span class="site-menu-label">О карте</span>
       </button>
     </nav>
     <div id="mobile-navigation" class="mobile-navigation"></div>

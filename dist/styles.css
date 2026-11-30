@@ -503,25 +503,6 @@ html:has(.airport-guide[open]) { overflow: hidden; }
   .brand-icon { width: 35px; height: 35px; border-radius: 10px; }
   .brand-icon .icon { width: 20px; height: 20px; }
   .city { display: none; }
-  .header-actions { gap: 4px; }
-  .header-actions .river-nav { padding: 0 8px; }
-  .header-actions button {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-  }
-  .header-actions .about-button { border: 1px solid #d7dfd3; background: #fff; }
-  .header-actions .about-button:hover { background: #eef2ec; }
-  .header-actions button span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
   .mobile-navigation { display: block; grid-column: 1 / -1; }
   .mobile-navigation .planner-nav { margin: 0; }
   .mobile-navigation .planner-nav button { min-height: 44px; }
@@ -559,9 +540,6 @@ html:has(.airport-guide[open]) { overflow: hidden; }
   .itinerary { scroll-margin-top: calc(var(--mobile-topbar-height) + 8px); }
   .trip-stop button { min-height: 36px; }
   .station-actions button { min-height: 39px; }
-}
-@media (max-width: 399px) {
-  .topbar .brand > span:last-child { display: none; }
 }
 @media (max-width: 510px) {
   .airport-guide {

@@ -1,8 +1,8 @@
 "use strict";
 
 const appRoot = new URL(self.registration.scope);
-const cacheName = "bangkok-rail-offline-v4";
-const previousCaches = ["bangkok-rail-offline-v3", "bangkok-rail-offline-v2", "bangkok-rail-offline"];
+const cacheName = "bangkok-rail-offline-v5";
+const previousCaches = ["bangkok-rail-offline-v4", "bangkok-rail-offline-v3", "bangkok-rail-offline-v2", "bangkok-rail-offline"];
 const pages = [
   { paths: ["", "index", "bangkok-rail-offline"], bundle: "bangkok-rail-offline.html" },
   { paths: ["river", "bangkok-river-offline"], bundle: "bangkok-river-offline.html" },
