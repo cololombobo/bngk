@@ -75,6 +75,7 @@ button, a, input, canvas { outline-offset: 4px; }
 .guide-button .icon { width: 17px; height: 17px; }
 .guide-button:hover { background: #d9e9df; }
 .river-nav { text-decoration: none; white-space: nowrap; }
+.header-actions .river-nav .icon { display: none; }
 
 .workspace {
   margin: 0 max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
@@ -409,10 +410,7 @@ html:has(.airport-guide[open]) { overflow: hidden; }
 .guide-footer p { margin: 0; }
 .guide-footer a { display: inline-flex; align-items: center; min-height: 44px; }
 
-.planner-nav { display: flex; align-items: center; gap: 3px; margin: 17px 24px 0; padding: 4px; background: #f1f4ee; border-radius: 12px; }
-.planner-nav button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 37px; flex: 1; border: 1px solid transparent; background: transparent; border-radius: 8px; color: #596c5e; font-size: 13px; font-weight: 710; }
-.planner-nav button[aria-pressed="true"] { background: #fff; color: var(--pine-dark); border-color: #dfe7db; box-shadow: 0 1px 3px #3049370b; }
-.planner-nav .icon { width: 17px; height: 17px; }
+.planner-nav { margin: 17px 24px 0; }
 .planner-nav + .planner-inner { padding-top: 22px; }
 .via-settings { margin-top: 10px; border: 1px solid #e2e8df; border-radius: 11px; background: #fcfdfb; }
 .via-settings summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; min-height: 43px; padding: 0 11px; color: var(--pine); font-size: 13px; }
@@ -514,7 +512,6 @@ html:has(.airport-guide[open]) { overflow: hidden; }
   .city { display: none; }
   .mobile-navigation { display: block; grid-column: 1 / -1; }
   .mobile-navigation .planner-nav { margin: 0; }
-  .mobile-navigation .planner-nav button { min-height: 44px; }
   .mobile-navigation .map-tab { display: flex; }
   .planner > .planner-nav { display: none; }
 
@@ -583,7 +580,42 @@ html:has(.airport-guide[open]) { overflow: hidden; }
 
 .site-menu-toggle, .site-menu-label { display: none; }
 
+.section-nav {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  background: #f1f4ee;
+  border-radius: 12px;
+}
+.section-nav > :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  min-height: 37px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #596c5e;
+  font-size: 13px;
+  font-weight: 710;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.section-nav > :is([aria-pressed="true"], [aria-current="page"]) {
+  background: #fff;
+  color: #163027;
+  border-color: #dfe7db;
+  box-shadow: 0 1px 3px #3049370b;
+}
+.section-nav .icon { width: 17px; height: 17px; }
+
 @media (max-width: 780px), (max-height: 480px) and (pointer: coarse) {
+  .section-nav > :is(a, button) { min-height: 44px; }
   .site-menu-toggle {
     display: grid;
     place-content: center;
@@ -643,6 +675,10 @@ html:has(.airport-guide[open]) { overflow: hidden; }
   .site-menu .site-menu-label { display: inline; }
 }
 
+@media (max-width: 460px) {
+  .section-nav .icon { display: none; }
+}
+
 </style>
 </head>
 <body>
@@ -667,6 +703,7 @@ html:has(.airport-guide[open]) { overflow: hidden; }
     <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H16a3 3 0 0 1 0 6H8a3 3 0 1 0 0 6h7.5"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="m4 16 12-12 4 4L8 20H4v-4Zm10-10 4 4"/></symbol>
+    <symbol id="i-boat" viewBox="0 0 24 24"><path d="M3.5 14h17l-3 4h-11l-3-4ZM7 14V8h10v6m-7-6V5h4v3M3 21c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1"/></symbol>
   </svg>
 
   <header class="topbar">
@@ -677,7 +714,7 @@ html:has(.airport-guide[open]) { overflow: hidden; }
     <span class="city"><svg class="icon"><use href="#i-pin"/></svg> Бангкок, Таиланд</span>
     <button id="site-menu-toggle" class="site-menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="site-menu"><span></span><span></span><span></span></button>
     <nav id="site-menu" class="header-actions site-menu" aria-label="Разделы и действия">
-      <a class="guide-button river-nav" href="./bangkok-river-offline.html">Причалы</a>
+      <a class="guide-button river-nav" href="./bangkok-river-offline.html"><svg class="icon" aria-hidden="true"><use href="#i-boat"/></svg> Причалы</a>
       <button id="guide-open" class="guide-button" type="button" title="Как добраться из аэропорта" aria-haspopup="dialog" aria-controls="airport-guide">
         <svg class="icon" aria-hidden="true"><use href="#i-plane"/></svg><span>Инфо</span>
       </button>
@@ -693,7 +730,7 @@ html:has(.airport-guide[open]) { overflow: hidden; }
 
   <main class="workspace">
     <section id="planner" class="planner" aria-label="Планировщик поездки">
-      <nav id="planner-nav" class="planner-nav" aria-label="Раздел карты">
+      <nav id="planner-nav" class="planner-nav section-nav" aria-label="Раздел карты">
         <button id="route-tab" type="button" aria-pressed="true" aria-controls="route-panel"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg> Маршрут</button>
         <button id="places-tab" type="button" aria-pressed="false" aria-controls="places-panel"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> Места</button>
         <button id="map-tab" class="map-tab" type="button" aria-pressed="false" aria-controls="map"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg> Карта</button>
@@ -4425,7 +4462,7 @@ window.BangkokPlacesData = [
 
   const button = document.getElementById("offline-save");
   const status = document.getElementById("offline-status");
-  const cacheName = "bangkok-rail-offline-v5";
+  const cacheName = "bangkok-rail-offline-v7";
   const bundles = ["bangkok-rail-offline.html", "bangkok-river-offline.html"]
     .map(name => new URL(name, location.href).href);
   let pending;
@@ -4530,7 +4567,8 @@ window.BangkokPlacesData = [
   const stationCard = byId("station-card");
   const layers = byId("layers-panel");
   const layersToggle = byId("layers-toggle");
-  const riverPage = document.querySelector(".river-nav").getAttribute("href");
+  const riverLink = document.querySelector(".river-nav");
+  const riverPage = riverLink.getAttribute("href");
   const railToggle = byId("rail-toggle");
   const fitNetwork = byId("fit-network");
   const locationButton = byId("locate");
@@ -4611,9 +4649,12 @@ window.BangkokPlacesData = [
   function placeNavigation() {
     const destination = compact.matches ? mobileNavigation : planner;
     if (plannerNav.parentElement !== destination) {
-      const activeTab = plannerNav.contains(document.activeElement) ? document.activeElement : null;
+      const activeTab = document.activeElement;
+      const restoreFocus = plannerNav.contains(activeTab) || activeTab === riverLink;
       destination.prepend(plannerNav);
-      if (activeTab) {
+      if (compact.matches) plannerNav.append(riverLink);
+      else byId("site-menu").prepend(riverLink);
+      if (restoreFocus) {
         const plannerTab = catalogOpen ? placesTab : routeTab;
         const visibleTab = activeTab === mapTab && !compact.matches ? plannerTab : activeTab;
         visibleTab.focus({ preventScroll: true });
@@ -5602,6 +5643,7 @@ window.BangkokPlacesData = [
     .map((color, index) => `<i style="--route-color:${color};--sample-width:${21 - index * 3}px"></i>`).join("");
   renderVia();
   const params = new URLSearchParams(location.search);
+  const initialView = params.get("view");
   const initialPier = map.pierPoints.get(params.get("pier"));
   const initialRiverLine = params.get("river");
   if (initialPier) {
@@ -5613,7 +5655,8 @@ window.BangkokPlacesData = [
     setMobileMapView(true);
     updateLayers();
     fitRiver();
-  }
+  } else if (initialView === "places") switchPanel(true);
+  else if (initialView === "map") setMobileMapView(true);
   updateMap();
 })();
 

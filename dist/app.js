@@ -27,7 +27,8 @@
   const stationCard = byId("station-card");
   const layers = byId("layers-panel");
   const layersToggle = byId("layers-toggle");
-  const riverPage = document.querySelector(".river-nav").getAttribute("href");
+  const riverLink = document.querySelector(".river-nav");
+  const riverPage = riverLink.getAttribute("href");
   const railToggle = byId("rail-toggle");
   const fitNetwork = byId("fit-network");
   const locationButton = byId("locate");
@@ -108,9 +109,12 @@
   function placeNavigation() {
     const destination = compact.matches ? mobileNavigation : planner;
     if (plannerNav.parentElement !== destination) {
-      const activeTab = plannerNav.contains(document.activeElement) ? document.activeElement : null;
+      const activeTab = document.activeElement;
+      const restoreFocus = plannerNav.contains(activeTab) || activeTab === riverLink;
       destination.prepend(plannerNav);
-      if (activeTab) {
+      if (compact.matches) plannerNav.append(riverLink);
+      else byId("site-menu").prepend(riverLink);
+      if (restoreFocus) {
         const plannerTab = catalogOpen ? placesTab : routeTab;
         const visibleTab = activeTab === mapTab && !compact.matches ? plannerTab : activeTab;
         visibleTab.focus({ preventScroll: true });
@@ -1099,6 +1103,7 @@
     .map((color, index) => `<i style="--route-color:${color};--sample-width:${21 - index * 3}px"></i>`).join("");
   renderVia();
   const params = new URLSearchParams(location.search);
+  const initialView = params.get("view");
   const initialPier = map.pierPoints.get(params.get("pier"));
   const initialRiverLine = params.get("river");
   if (initialPier) {
@@ -1110,6 +1115,7 @@
     setMobileMapView(true);
     updateLayers();
     fitRiver();
-  }
+  } else if (initialView === "places") switchPanel(true);
+  else if (initialView === "map") setMobileMapView(true);
   updateMap();
 })();

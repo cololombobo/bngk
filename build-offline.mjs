@@ -51,9 +51,8 @@ const rail = inlineAssets("index.html", tileMarkup)
   .replace('href="./river.html"', 'href="./bangkok-river-offline.html"');
 
 const river = inlineAssets("river.html")
-  .replaceAll('href="./index.html" data-rail-home', 'href="./bangkok-rail-offline.html" data-rail-home')
-  .replace('href="./river.html" aria-current="page" data-river-home', 'href="" aria-current="page" data-river-home')
-  .replace('href="./index.html?river=all"', 'href="./bangkok-rail-offline.html?river=all"');
+  .replace(/href="\.\/index\.html(?=["?])/g, 'href="./bangkok-rail-offline.html')
+  .replaceAll('href="./river.html"', 'href="./bangkok-river-offline.html"');
 
 writeFileSync(new URL("bangkok-rail-offline.html", dist), rail);
 writeFileSync(new URL("bangkok-river-offline.html", dist), river);

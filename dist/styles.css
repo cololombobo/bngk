@@ -66,6 +66,7 @@ button, a, input, canvas { outline-offset: 4px; }
 .guide-button .icon { width: 17px; height: 17px; }
 .guide-button:hover { background: #d9e9df; }
 .river-nav { text-decoration: none; white-space: nowrap; }
+.header-actions .river-nav .icon { display: none; }
 
 .workspace {
   margin: 0 max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
@@ -400,10 +401,7 @@ html:has(.airport-guide[open]) { overflow: hidden; }
 .guide-footer p { margin: 0; }
 .guide-footer a { display: inline-flex; align-items: center; min-height: 44px; }
 
-.planner-nav { display: flex; align-items: center; gap: 3px; margin: 17px 24px 0; padding: 4px; background: #f1f4ee; border-radius: 12px; }
-.planner-nav button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 37px; flex: 1; border: 1px solid transparent; background: transparent; border-radius: 8px; color: #596c5e; font-size: 13px; font-weight: 710; }
-.planner-nav button[aria-pressed="true"] { background: #fff; color: var(--pine-dark); border-color: #dfe7db; box-shadow: 0 1px 3px #3049370b; }
-.planner-nav .icon { width: 17px; height: 17px; }
+.planner-nav { margin: 17px 24px 0; }
 .planner-nav + .planner-inner { padding-top: 22px; }
 .via-settings { margin-top: 10px; border: 1px solid #e2e8df; border-radius: 11px; background: #fcfdfb; }
 .via-settings summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; min-height: 43px; padding: 0 11px; color: var(--pine); font-size: 13px; }
@@ -505,7 +503,6 @@ html:has(.airport-guide[open]) { overflow: hidden; }
   .city { display: none; }
   .mobile-navigation { display: block; grid-column: 1 / -1; }
   .mobile-navigation .planner-nav { margin: 0; }
-  .mobile-navigation .planner-nav button { min-height: 44px; }
   .mobile-navigation .map-tab { display: flex; }
   .planner > .planner-nav { display: none; }
 

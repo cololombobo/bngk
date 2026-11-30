@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#f6f6f0">
   <meta name="description" content="Карта метро Бангкока и планировщик поездок с остановками в интересных местах.">
   <title>Bangkok Rail — метро и места Бангкока</title>
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="menu.css">
+  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="menu.css?v=7">
   <script defer src="data.js"></script>
   <script defer src="river-data.js"></script>
   <script defer src="river-geography.js"></script>
@@ -19,8 +19,8 @@
   <script defer src="outing.js"></script>
   <script defer src="map.js"></script>
   <script defer src="menu.js"></script>
-  <script defer src="offline.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="offline.js?v=7"></script>
+  <script defer src="app.js?v=7"></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -44,6 +44,7 @@
     <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H16a3 3 0 0 1 0 6H8a3 3 0 1 0 0 6h7.5"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="m4 16 12-12 4 4L8 20H4v-4Zm10-10 4 4"/></symbol>
+    <symbol id="i-boat" viewBox="0 0 24 24"><path d="M3.5 14h17l-3 4h-11l-3-4ZM7 14V8h10v6m-7-6V5h4v3M3 21c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1"/></symbol>
   </svg>
 
   <header class="topbar">
@@ -54,7 +55,7 @@
     <span class="city"><svg class="icon"><use href="#i-pin"/></svg> Бангкок, Таиланд</span>
     <button id="site-menu-toggle" class="site-menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="site-menu"><span></span><span></span><span></span></button>
     <nav id="site-menu" class="header-actions site-menu" aria-label="Разделы и действия">
-      <a class="guide-button river-nav" href="./river.html">Причалы</a>
+      <a class="guide-button river-nav" href="./river.html"><svg class="icon" aria-hidden="true"><use href="#i-boat"/></svg> Причалы</a>
       <button id="guide-open" class="guide-button" type="button" title="Как добраться из аэропорта" aria-haspopup="dialog" aria-controls="airport-guide">
         <svg class="icon" aria-hidden="true"><use href="#i-plane"/></svg><span>Инфо</span>
       </button>
@@ -70,7 +71,7 @@
 
   <main class="workspace">
     <section id="planner" class="planner" aria-label="Планировщик поездки">
-      <nav id="planner-nav" class="planner-nav" aria-label="Раздел карты">
+      <nav id="planner-nav" class="planner-nav section-nav" aria-label="Раздел карты">
         <button id="route-tab" type="button" aria-pressed="true" aria-controls="route-panel"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg> Маршрут</button>
         <button id="places-tab" type="button" aria-pressed="false" aria-controls="places-panel"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> Места</button>
         <button id="map-tab" class="map-tab" type="button" aria-pressed="false" aria-controls="map"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg> Карта</button>

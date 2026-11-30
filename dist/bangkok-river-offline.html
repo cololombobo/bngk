@@ -56,8 +56,8 @@ h1, h2, h3, p { margin: 0; }
   white-space: nowrap;
 }
 
-.river-topbar nav, .panel-tabs { display: flex; align-items: stretch; gap: .35rem; }
-.river-topbar nav a, .panel-tabs button, .control {
+.river-topbar .site-menu, .panel-tabs { display: flex; align-items: stretch; gap: .35rem; }
+.river-topbar .site-menu a, .panel-tabs button, .control {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -72,11 +72,28 @@ h1, h2, h3, p { margin: 0; }
   text-decoration: none;
 }
 
-.river-topbar nav [aria-current="page"], .panel-tabs [aria-pressed="true"], .control {
+.river-topbar .site-menu [aria-current="page"], .panel-tabs [aria-pressed="true"], .control {
   background: var(--soft);
   border-color: #cfdfd5;
 }
-.river-topbar nav a:hover, .panel-tabs button:hover, .control:hover { background: #e6efe8; }
+.river-topbar .site-menu a:hover, .panel-tabs button:hover, .control:hover { background: #e6efe8; }
+.river-navigation { width: min(100%, 26rem); }
+
+@media (max-width: 780px), (max-height: 480px) and (pointer: coarse) {
+  .river-topbar {
+    --mobile-topbar-height: calc(111px + env(safe-area-inset-top, 0px));
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 44px 52px;
+    gap: 2px 8px;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right)) 7px max(10px, env(safe-area-inset-left));
+    background: var(--paper);
+  }
+  .river-topbar .river-navigation { grid-column: 1 / -1; width: 100%; }
+}
 
 .river-intro {
   display: flex;
@@ -288,7 +305,42 @@ h1, h2, h3, p { margin: 0; }
 
 .site-menu-toggle, .site-menu-label { display: none; }
 
+.section-nav {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  background: #f1f4ee;
+  border-radius: 12px;
+}
+.section-nav > :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  min-height: 37px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #596c5e;
+  font-size: 13px;
+  font-weight: 710;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.section-nav > :is([aria-pressed="true"], [aria-current="page"]) {
+  background: #fff;
+  color: #163027;
+  border-color: #dfe7db;
+  box-shadow: 0 1px 3px #3049370b;
+}
+.section-nav .icon { width: 17px; height: 17px; }
+
 @media (max-width: 780px), (max-height: 480px) and (pointer: coarse) {
+  .section-nav > :is(a, button) { min-height: 44px; }
   .site-menu-toggle {
     display: grid;
     place-content: center;
@@ -348,15 +400,25 @@ h1, h2, h3, p { margin: 0; }
   .site-menu .site-menu-label { display: inline; }
 }
 
+@media (max-width: 460px) {
+  .section-nav .icon { display: none; }
+}
+
 </style>
 </head>
 <body>
   <header class="river-topbar">
-    <a class="river-brand" href="./bangkok-rail-offline.html" data-rail-home>Bangkok Rail</a>
+    <a class="river-brand" href="./bangkok-rail-offline.html">Bangkok Rail</a>
     <button id="site-menu-toggle" class="site-menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="site-menu"><span></span><span></span><span></span></button>
     <nav id="site-menu" class="site-menu" aria-label="Разделы">
-      <a href="./bangkok-rail-offline.html" data-rail-home>Метро</a>
-      <a href="" aria-current="page" data-river-home>Причалы</a>
+      <a href="./bangkok-rail-offline.html">Метро</a>
+      <a href="./bangkok-river-offline.html" aria-current="page">Причалы</a>
+    </nav>
+    <nav class="section-nav river-navigation" aria-label="Раздел карты">
+      <a href="./bangkok-rail-offline.html">Маршрут</a>
+      <a href="./bangkok-rail-offline.html?view=places">Места</a>
+      <a href="./bangkok-rail-offline.html?view=map">Карта</a>
+      <a href="./bangkok-river-offline.html" aria-current="page">Причалы</a>
     </nav>
   </header>
   <main class="river-page">
@@ -613,7 +675,7 @@ window.BangkokRiver = (() => {
 
   const button = document.getElementById("offline-save");
   const status = document.getElementById("offline-status");
-  const cacheName = "bangkok-rail-offline-v5";
+  const cacheName = "bangkok-rail-offline-v7";
   const bundles = ["bangkok-rail-offline.html", "bangkok-river-offline.html"]
     .map(name => new URL(name, location.href).href);
   let pending;
