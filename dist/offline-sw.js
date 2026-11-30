@@ -1,8 +1,8 @@
 "use strict";
 
 const appRoot = new URL(self.registration.scope);
-const cacheName = "bangkok-rail-offline-v3";
-const previousCaches = ["bangkok-rail-offline-v2", "bangkok-rail-offline"];
+const cacheName = "bangkok-rail-offline-v4";
+const previousCaches = ["bangkok-rail-offline-v3", "bangkok-rail-offline-v2", "bangkok-rail-offline"];
 const pages = [
   { paths: ["", "index", "bangkok-rail-offline"], bundle: "bangkok-rail-offline.html" },
   { paths: ["river", "bangkok-river-offline"], bundle: "bangkok-river-offline.html" },
@@ -38,7 +38,7 @@ async function loadPage(request, bundleName) {
   const bundle = new URL(bundleName, appRoot).href;
   const offline = self.navigator.onLine === false;
   if (preferSavedPage(request)) {
-    // A live page can migrate older bundles, which do not include the automatic saver.
+    // A live page can replace older bundles while they remain available as an offline fallback.
     const copy = await readCopy(bundle, offline ? [cacheName, ...previousCaches] : [cacheName]);
     if (copy) return copy;
   }

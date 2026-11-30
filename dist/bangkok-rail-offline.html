@@ -57,7 +57,7 @@ button, a, input, canvas { outline-offset: 4px; }
 .location-button[aria-busy="true"] { opacity: .62; }
 .location-button .icon { width: 18px; height: 18px; }
 .about-button { width: 42px; color: #596d5d; }
-.view-toggle { display: none; }
+.mobile-navigation, .planner-nav .map-tab { display: none; }
 .guide-button {
   display: inline-flex;
   align-items: center;
@@ -495,20 +495,47 @@ html:has(.airport-guide[open]) { overflow: hidden; }
 .personal-note { white-space: pre-wrap; overflow-wrap: anywhere; background: #f1f5ee; border-radius: 7px; padding: 7px; }
 
 @media (max-width: 780px), (max-height: 480px) and (pointer: coarse) {
-  body { --mobile-topbar-height: calc(61px + env(safe-area-inset-top, 0px)); }
+  body { --mobile-topbar-height: calc(111px + env(safe-area-inset-top, 0px)); }
   .topbar {
     position: sticky;
     top: 0;
     z-index: 5;
     height: var(--mobile-topbar-height);
-    padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
-    gap: 8px;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right)) 7px max(10px, env(safe-area-inset-left));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 44px 52px;
+    gap: 2px 8px;
     background: var(--paper);
   }
-  .brand { font-size: clamp(17px, 5.2vw, 21px); gap: 7px; }
+  .brand { min-height: 44px; font-size: clamp(17px, 5.2vw, 21px); gap: 7px; }
   .brand-icon { width: 35px; height: 35px; border-radius: 10px; }
   .brand-icon .icon { width: 20px; height: 20px; }
   .city { display: none; }
+  .header-actions { gap: 4px; }
+  .header-actions .river-nav { padding: 0 8px; }
+  .header-actions button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .header-actions .about-button { border: 1px solid #d7dfd3; background: #fff; }
+  .header-actions .about-button:hover { background: #eef2ec; }
+  .header-actions button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .mobile-navigation { display: block; grid-column: 1 / -1; }
+  .mobile-navigation .planner-nav { margin: 0; }
+  .mobile-navigation .planner-nav button { min-height: 44px; }
+  .mobile-navigation .map-tab { display: flex; }
+  .planner > .planner-nav { display: none; }
 
   .workspace { isolation: isolate; margin: 0 max(10px, env(safe-area-inset-right)) max(15px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); height: auto; min-height: 0; grid-template-columns: minmax(0, 1fr); }
   .map { display: none; }
@@ -530,9 +557,6 @@ html:has(.airport-guide[open]) { overflow: hidden; }
   .map-footer { bottom: calc(5px + env(safe-area-inset-bottom, 0px)); right: max(6px, env(safe-area-inset-right)); left: max(8px, env(safe-area-inset-left)); }
   .attribution { font-size: 8px; padding: 2px 3px; }
 
-  .planner-nav { margin: 11px 16px 0; }
-  .planner-nav button { min-height: 40px; }
-  .planner-nav + .planner-inner { padding-top: 15px; }
   .tag-button { min-height: 36px; padding-inline: 8px; }
   .catalog-pin { width: 40px; height: 42px; }
   .planner { overflow: visible; border-radius: 16px; }
@@ -544,6 +568,9 @@ html:has(.airport-guide[open]) { overflow: hidden; }
   .itinerary { scroll-margin-top: calc(var(--mobile-topbar-height) + 8px); }
   .trip-stop button { min-height: 36px; }
   .station-actions button { min-height: 39px; }
+}
+@media (max-width: 399px) {
+  .topbar .brand > span:last-child { display: none; }
 }
 @media (max-width: 510px) {
   .airport-guide {
@@ -574,68 +601,6 @@ html:has(.airport-guide[open]) { overflow: hidden; }
   .planner-inner { padding-top: 21px; padding-bottom: 18px; }
   .intro { margin-bottom: 16px; }
   .examples { margin-top: 18px; padding-top: 13px; }
-}
-
-.site-menu-toggle, .site-menu-label { display: none; }
-
-@media (max-width: 780px), (max-height: 480px) and (pointer: coarse) {
-  .site-menu-toggle {
-    display: grid;
-    place-content: center;
-    gap: 4px;
-    width: 44px;
-    height: 44px;
-    margin-left: auto;
-    padding: 0;
-    background: #fff;
-    color: #203c32;
-    border: 1px solid #c6dacf;
-    border-radius: 11px;
-  }
-  .site-menu-toggle span { width: 19px; height: 2px; border-radius: 2px; background: currentColor; }
-  .site-menu-toggle[aria-expanded="true"] { background: #e4efe8; }
-  .site-menu:not([hidden]) {
-    display: none;
-    position: absolute;
-    z-index: 8;
-    top: calc(100% + 4px);
-    right: max(10px, env(safe-area-inset-right));
-    width: min(244px, calc(100% - 20px));
-    max-height: calc(100dvh - 76px);
-    overflow: auto;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-    padding: 7px;
-    margin: 0;
-    border: 1px solid #dce3d8;
-    border-radius: 13px;
-    background: #fff;
-    box-shadow: 0 5px 22px #23372a26;
-  }
-  .site-menu-toggle[aria-expanded="true"] + .site-menu { display: grid; }
-  .site-menu-toggle + .site-menu > a, .site-menu-toggle + .site-menu > button {
-    display: flex;
-    align-items: center;
-    justify-content: start;
-    gap: 8px;
-    width: 100%;
-    min-height: 44px;
-    height: auto;
-    padding: 8px 10px;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    background: none;
-    color: #203c32;
-    text-align: left;
-    font-size: .93rem;
-    font-weight: 680;
-    white-space: normal;
-  }
-  .site-menu-toggle + .site-menu > a:hover, .site-menu-toggle + .site-menu > button:hover,
-  .site-menu-toggle + .site-menu > a[aria-current="page"] {
-    background: #e4efe8;
-  }
-  .site-menu .site-menu-label { display: inline; }
 }
 
 </style>
@@ -670,27 +635,27 @@ html:has(.airport-guide[open]) { overflow: hidden; }
       <span>Bangkok<span class="brand-accent"> Rail</span></span>
     </a>
     <span class="city"><svg class="icon"><use href="#i-pin"/></svg> Бангкок, Таиланд</span>
-    <button id="site-menu-toggle" class="site-menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="site-menu"><span></span><span></span><span></span></button>
-    <nav id="site-menu" class="header-actions site-menu" aria-label="Разделы и действия">
+    <nav class="header-actions" aria-label="Причалы и справка">
       <a class="guide-button river-nav" href="./bangkok-river-offline.html">Причалы</a>
-      <button id="guide-open" class="guide-button" type="button" aria-haspopup="dialog" aria-controls="airport-guide">
-        <svg class="icon" aria-hidden="true"><use href="#i-plane"/></svg> Инфо
+      <button id="guide-open" class="guide-button" type="button" title="Как добраться из аэропорта" aria-haspopup="dialog" aria-controls="airport-guide">
+        <svg class="icon" aria-hidden="true"><use href="#i-plane"/></svg><span>Инфо</span>
       </button>
-      <button id="locate" class="location-button" type="button">
-        <svg class="icon"><use href="#i-locate"/></svg><span>Моё местоположение</span>
+      <button id="locate" class="location-button" type="button" title="Моё местоположение">
+        <svg class="icon" aria-hidden="true"><use href="#i-locate"/></svg><span>Моё местоположение</span>
       </button>
       <button id="about-open" class="button-icon about-button" type="button" title="О карте" aria-label="О карте">
-        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span class="site-menu-label">О карте</span>
+        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
       </button>
-      <button id="view-toggle" class="view-toggle" type="button" aria-controls="map" hidden>Карта</button>
     </nav>
+    <div id="mobile-navigation" class="mobile-navigation"></div>
   </header>
 
   <main class="workspace">
     <section id="planner" class="planner" aria-label="Планировщик поездки">
-      <nav class="planner-nav" aria-label="Раздел карты">
-        <button id="route-tab" type="button" aria-pressed="true" aria-controls="route-panel"><svg class="icon"><use href="#i-route"/></svg> Маршрут</button>
-        <button id="places-tab" type="button" aria-pressed="false" aria-controls="places-panel"><svg class="icon"><use href="#i-pin"/></svg> Места</button>
+      <nav id="planner-nav" class="planner-nav" aria-label="Раздел карты">
+        <button id="route-tab" type="button" aria-pressed="true" aria-controls="route-panel"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg> Маршрут</button>
+        <button id="places-tab" type="button" aria-pressed="false" aria-controls="places-panel"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> Места</button>
+        <button id="map-tab" class="map-tab" type="button" aria-pressed="false" aria-controls="map"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg> Карта</button>
       </nav>
       <div id="route-panel" class="planner-inner">
         <h1 id="planner-title">Куда поедем?</h1>
@@ -4381,45 +4346,11 @@ window.BangkokPlacesData = [
 "use strict";
 
 (() => {
-  const toggle = document.getElementById("site-menu-toggle");
-  const menu = document.getElementById("site-menu");
-  const isOpen = () => toggle.getAttribute("aria-expanded") === "true";
-  const setOpen = open => {
-    toggle.setAttribute("aria-expanded", String(open));
-    toggle.setAttribute("aria-label", open ? "Закрыть меню" : "Открыть меню");
-  };
-
-  toggle.addEventListener("click", () => setOpen(!isOpen()));
-  menu.addEventListener("click", event => {
-    if (!isOpen() || !event.target.closest("a, button")) return;
-    setOpen(false);
-    if (menu.contains(document.activeElement) || document.activeElement === document.body) {
-      toggle.focus({ preventScroll: true });
-    }
-  });
-  document.addEventListener("pointerdown", event => {
-    if (isOpen() && !menu.contains(event.target) && !toggle.contains(event.target)) setOpen(false);
-  });
-  document.addEventListener("keydown", event => {
-    if (!isOpen() || event.key !== "Escape") return;
-    event.stopImmediatePropagation();
-    setOpen(false);
-    toggle.focus({ preventScroll: true });
-  });
-  matchMedia("(max-width: 780px), (max-height: 480px) and (pointer: coarse)")
-    .addEventListener("change", () => setOpen(false));
-})();
-
-</script>
-<script>
-"use strict";
-
-(() => {
   if (!window.isSecureContext || !("serviceWorker" in navigator) || !("caches" in window)) return;
 
   const button = document.getElementById("offline-save");
   const status = document.getElementById("offline-status");
-  const cacheName = "bangkok-rail-offline-v3";
+  const cacheName = "bangkok-rail-offline-v4";
   const bundles = ["bangkok-rail-offline.html", "bangkok-river-offline.html"]
     .map(name => new URL(name, location.href).href);
   let pending;
@@ -4515,7 +4446,12 @@ window.BangkokPlacesData = [
   const form = byId("route-form");
   const itinerary = byId("itinerary");
   const examples = byId("examples");
-  const viewToggle = byId("view-toggle");
+  const planner = byId("planner");
+  const plannerNav = byId("planner-nav");
+  const routeTab = byId("route-tab");
+  const placesTab = byId("places-tab");
+  const mapTab = byId("map-tab");
+  const mobileNavigation = byId("mobile-navigation");
   const stationCard = byId("station-card");
   const layers = byId("layers-panel");
   const layersToggle = byId("layers-toggle");
@@ -4590,19 +4526,41 @@ window.BangkokPlacesData = [
     onView: positionPointCard
   });
 
-  function setMobileMapView(open) {
-    if (!compact.matches || document.body.classList.contains("map-view") === open) return;
-    document.body.classList.toggle("map-view", open);
-    viewToggle.textContent = open ? "Маршрут" : "Карта";
-    viewToggle.setAttribute("aria-controls", open ? "planner" : "map");
-    map.resize();
-    if (!open && catalogOpen) switchPanel(false);
-    window.scrollTo(0, 0);
-    viewToggle.focus({ preventScroll: true });
+  function updateNavigation() {
+    const showingMap = compact.matches && document.body.classList.contains("map-view");
+    routeTab.setAttribute("aria-pressed", String(!showingMap && !catalogOpen));
+    placesTab.setAttribute("aria-pressed", String(!showingMap && catalogOpen));
+    mapTab.setAttribute("aria-pressed", String(showingMap));
   }
 
-  viewToggle.addEventListener("click", () => setMobileMapView(!document.body.classList.contains("map-view")));
-  viewToggle.hidden = false;
+  function placeNavigation() {
+    const destination = compact.matches ? mobileNavigation : planner;
+    if (plannerNav.parentElement !== destination) {
+      const activeTab = plannerNav.contains(document.activeElement) ? document.activeElement : null;
+      destination.prepend(plannerNav);
+      if (activeTab) {
+        const plannerTab = catalogOpen ? placesTab : routeTab;
+        const visibleTab = activeTab === mapTab && !compact.matches ? plannerTab : activeTab;
+        visibleTab.focus({ preventScroll: true });
+      }
+    }
+    updateNavigation();
+  }
+
+  function setMobileMapView(open) {
+    if (!compact.matches || document.body.classList.contains("map-view") === open) return;
+    const previousPanel = open ? planner : byId("map");
+    const restoreFocus = previousPanel.contains(document.activeElement);
+    document.body.classList.toggle("map-view", open);
+    updateNavigation();
+    map.resize();
+    window.scrollTo(0, 0);
+    if (restoreFocus) plannerNav.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+  }
+
+  placeNavigation();
+  compact.addEventListener("change", placeNavigation);
+  mapTab.addEventListener("click", () => setMobileMapView(true));
 
   function scrollToItinerary() {
     if (!compact.matches) return;
@@ -5201,11 +5159,10 @@ window.BangkokPlacesData = [
 
   function switchPanel(open) {
     catalogOpen = open;
-    byId("route-tab").setAttribute("aria-pressed", String(!open));
-    byId("places-tab").setAttribute("aria-pressed", String(open));
+    updateNavigation();
     byId("route-panel").hidden = open;
     byId("places-panel").hidden = !open;
-    byId("planner").scrollTop = 0;
+    planner.scrollTop = 0;
     closePoint();
     if (open) renderCatalog();
     else {
@@ -5229,8 +5186,15 @@ window.BangkokPlacesData = [
     map.fit(catalogMatches.filter(onMap), 15.2);
   }
 
-  byId("route-tab").addEventListener("click", () => switchPanel(false));
-  byId("places-tab").addEventListener("click", () => switchPanel(true));
+  function showPlanner(places) {
+    setMobileMapView(false);
+    if (catalogOpen === places) return;
+    switchPanel(places);
+    if (compact.matches) window.scrollTo(0, 0);
+  }
+
+  routeTab.addEventListener("click", () => showPlanner(false));
+  placesTab.addEventListener("click", () => showPlanner(true));
   catalogSearch.addEventListener("input", () => {
     catalogLimit = 30;
     renderCatalog();

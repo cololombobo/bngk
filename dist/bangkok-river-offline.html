@@ -286,75 +286,12 @@ h1, h2, h3, p { margin: 0; }
   .panel-tabs button { flex: 1; line-height: 1.16; padding-inline: .45rem; }
 }
 
-.site-menu-toggle, .site-menu-label { display: none; }
-
-@media (max-width: 780px), (max-height: 480px) and (pointer: coarse) {
-  .site-menu-toggle {
-    display: grid;
-    place-content: center;
-    gap: 4px;
-    width: 44px;
-    height: 44px;
-    margin-left: auto;
-    padding: 0;
-    background: #fff;
-    color: #203c32;
-    border: 1px solid #c6dacf;
-    border-radius: 11px;
-  }
-  .site-menu-toggle span { width: 19px; height: 2px; border-radius: 2px; background: currentColor; }
-  .site-menu-toggle[aria-expanded="true"] { background: #e4efe8; }
-  .site-menu:not([hidden]) {
-    display: none;
-    position: absolute;
-    z-index: 8;
-    top: calc(100% + 4px);
-    right: max(10px, env(safe-area-inset-right));
-    width: min(244px, calc(100% - 20px));
-    max-height: calc(100dvh - 76px);
-    overflow: auto;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-    padding: 7px;
-    margin: 0;
-    border: 1px solid #dce3d8;
-    border-radius: 13px;
-    background: #fff;
-    box-shadow: 0 5px 22px #23372a26;
-  }
-  .site-menu-toggle[aria-expanded="true"] + .site-menu { display: grid; }
-  .site-menu-toggle + .site-menu > a, .site-menu-toggle + .site-menu > button {
-    display: flex;
-    align-items: center;
-    justify-content: start;
-    gap: 8px;
-    width: 100%;
-    min-height: 44px;
-    height: auto;
-    padding: 8px 10px;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    background: none;
-    color: #203c32;
-    text-align: left;
-    font-size: .93rem;
-    font-weight: 680;
-    white-space: normal;
-  }
-  .site-menu-toggle + .site-menu > a:hover, .site-menu-toggle + .site-menu > button:hover,
-  .site-menu-toggle + .site-menu > a[aria-current="page"] {
-    background: #e4efe8;
-  }
-  .site-menu .site-menu-label { display: inline; }
-}
-
 </style>
 </head>
 <body>
   <header class="river-topbar">
     <a class="river-brand" href="./bangkok-rail-offline.html" data-rail-home>Bangkok Rail</a>
-    <button id="site-menu-toggle" class="site-menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="site-menu"><span></span><span></span><span></span></button>
-    <nav id="site-menu" class="site-menu" aria-label="Разделы">
+    <nav aria-label="Разделы">
       <a href="./bangkok-rail-offline.html" data-rail-home>Метро</a>
       <a href="" aria-current="page" data-river-home>Причалы</a>
     </nav>
@@ -575,45 +512,11 @@ window.BangkokRiver = (() => {
 "use strict";
 
 (() => {
-  const toggle = document.getElementById("site-menu-toggle");
-  const menu = document.getElementById("site-menu");
-  const isOpen = () => toggle.getAttribute("aria-expanded") === "true";
-  const setOpen = open => {
-    toggle.setAttribute("aria-expanded", String(open));
-    toggle.setAttribute("aria-label", open ? "Закрыть меню" : "Открыть меню");
-  };
-
-  toggle.addEventListener("click", () => setOpen(!isOpen()));
-  menu.addEventListener("click", event => {
-    if (!isOpen() || !event.target.closest("a, button")) return;
-    setOpen(false);
-    if (menu.contains(document.activeElement) || document.activeElement === document.body) {
-      toggle.focus({ preventScroll: true });
-    }
-  });
-  document.addEventListener("pointerdown", event => {
-    if (isOpen() && !menu.contains(event.target) && !toggle.contains(event.target)) setOpen(false);
-  });
-  document.addEventListener("keydown", event => {
-    if (!isOpen() || event.key !== "Escape") return;
-    event.stopImmediatePropagation();
-    setOpen(false);
-    toggle.focus({ preventScroll: true });
-  });
-  matchMedia("(max-width: 780px), (max-height: 480px) and (pointer: coarse)")
-    .addEventListener("change", () => setOpen(false));
-})();
-
-</script>
-<script>
-"use strict";
-
-(() => {
   if (!window.isSecureContext || !("serviceWorker" in navigator) || !("caches" in window)) return;
 
   const button = document.getElementById("offline-save");
   const status = document.getElementById("offline-status");
-  const cacheName = "bangkok-rail-offline-v3";
+  const cacheName = "bangkok-rail-offline-v4";
   const bundles = ["bangkok-rail-offline.html", "bangkok-river-offline.html"]
     .map(name => new URL(name, location.href).href);
   let pending;

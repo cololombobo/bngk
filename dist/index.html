@@ -7,7 +7,6 @@
   <meta name="description" content="Карта метро Бангкока и планировщик поездок с остановками в интересных местах.">
   <title>Bangkok Rail — метро и места Бангкока</title>
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="menu.css">
   <script defer src="data.js"></script>
   <script defer src="river-data.js"></script>
   <script defer src="river-geography.js"></script>
@@ -18,7 +17,6 @@
   <script defer src="walking.js"></script>
   <script defer src="outing.js"></script>
   <script defer src="map.js"></script>
-  <script defer src="menu.js"></script>
   <script defer src="offline.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -52,27 +50,27 @@
       <span>Bangkok<span class="brand-accent"> Rail</span></span>
     </a>
     <span class="city"><svg class="icon"><use href="#i-pin"/></svg> Бангкок, Таиланд</span>
-    <button id="site-menu-toggle" class="site-menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="site-menu"><span></span><span></span><span></span></button>
-    <nav id="site-menu" class="header-actions site-menu" aria-label="Разделы и действия">
+    <nav class="header-actions" aria-label="Причалы и справка">
       <a class="guide-button river-nav" href="./river.html">Причалы</a>
-      <button id="guide-open" class="guide-button" type="button" aria-haspopup="dialog" aria-controls="airport-guide">
-        <svg class="icon" aria-hidden="true"><use href="#i-plane"/></svg> Инфо
+      <button id="guide-open" class="guide-button" type="button" title="Как добраться из аэропорта" aria-haspopup="dialog" aria-controls="airport-guide">
+        <svg class="icon" aria-hidden="true"><use href="#i-plane"/></svg><span>Инфо</span>
       </button>
-      <button id="locate" class="location-button" type="button">
-        <svg class="icon"><use href="#i-locate"/></svg><span>Моё местоположение</span>
+      <button id="locate" class="location-button" type="button" title="Моё местоположение">
+        <svg class="icon" aria-hidden="true"><use href="#i-locate"/></svg><span>Моё местоположение</span>
       </button>
       <button id="about-open" class="button-icon about-button" type="button" title="О карте" aria-label="О карте">
-        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span class="site-menu-label">О карте</span>
+        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
       </button>
-      <button id="view-toggle" class="view-toggle" type="button" aria-controls="map" hidden>Карта</button>
     </nav>
+    <div id="mobile-navigation" class="mobile-navigation"></div>
   </header>
 
   <main class="workspace">
     <section id="planner" class="planner" aria-label="Планировщик поездки">
-      <nav class="planner-nav" aria-label="Раздел карты">
-        <button id="route-tab" type="button" aria-pressed="true" aria-controls="route-panel"><svg class="icon"><use href="#i-route"/></svg> Маршрут</button>
-        <button id="places-tab" type="button" aria-pressed="false" aria-controls="places-panel"><svg class="icon"><use href="#i-pin"/></svg> Места</button>
+      <nav id="planner-nav" class="planner-nav" aria-label="Раздел карты">
+        <button id="route-tab" type="button" aria-pressed="true" aria-controls="route-panel"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg> Маршрут</button>
+        <button id="places-tab" type="button" aria-pressed="false" aria-controls="places-panel"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> Места</button>
+        <button id="map-tab" class="map-tab" type="button" aria-pressed="false" aria-controls="map"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg> Карта</button>
       </nav>
       <div id="route-panel" class="planner-inner">
         <h1 id="planner-title">Куда поедем?</h1>

@@ -18,7 +18,12 @@
   const form = byId("route-form");
   const itinerary = byId("itinerary");
   const examples = byId("examples");
-  const viewToggle = byId("view-toggle");
+  const planner = byId("planner");
+  const plannerNav = byId("planner-nav");
+  const routeTab = byId("route-tab");
+  const placesTab = byId("places-tab");
+  const mapTab = byId("map-tab");
+  const mobileNavigation = byId("mobile-navigation");
   const stationCard = byId("station-card");
   const layers = byId("layers-panel");
   const layersToggle = byId("layers-toggle");
@@ -93,19 +98,41 @@
     onView: positionPointCard
   });
 
-  function setMobileMapView(open) {
-    if (!compact.matches || document.body.classList.contains("map-view") === open) return;
-    document.body.classList.toggle("map-view", open);
-    viewToggle.textContent = open ? "Маршрут" : "Карта";
-    viewToggle.setAttribute("aria-controls", open ? "planner" : "map");
-    map.resize();
-    if (!open && catalogOpen) switchPanel(false);
-    window.scrollTo(0, 0);
-    viewToggle.focus({ preventScroll: true });
+  function updateNavigation() {
+    const showingMap = compact.matches && document.body.classList.contains("map-view");
+    routeTab.setAttribute("aria-pressed", String(!showingMap && !catalogOpen));
+    placesTab.setAttribute("aria-pressed", String(!showingMap && catalogOpen));
+    mapTab.setAttribute("aria-pressed", String(showingMap));
   }
 
-  viewToggle.addEventListener("click", () => setMobileMapView(!document.body.classList.contains("map-view")));
-  viewToggle.hidden = false;
+  function placeNavigation() {
+    const destination = compact.matches ? mobileNavigation : planner;
+    if (plannerNav.parentElement !== destination) {
+      const activeTab = plannerNav.contains(document.activeElement) ? document.activeElement : null;
+      destination.prepend(plannerNav);
+      if (activeTab) {
+        const plannerTab = catalogOpen ? placesTab : routeTab;
+        const visibleTab = activeTab === mapTab && !compact.matches ? plannerTab : activeTab;
+        visibleTab.focus({ preventScroll: true });
+      }
+    }
+    updateNavigation();
+  }
+
+  function setMobileMapView(open) {
+    if (!compact.matches || document.body.classList.contains("map-view") === open) return;
+    const previousPanel = open ? planner : byId("map");
+    const restoreFocus = previousPanel.contains(document.activeElement);
+    document.body.classList.toggle("map-view", open);
+    updateNavigation();
+    map.resize();
+    window.scrollTo(0, 0);
+    if (restoreFocus) plannerNav.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+  }
+
+  placeNavigation();
+  compact.addEventListener("change", placeNavigation);
+  mapTab.addEventListener("click", () => setMobileMapView(true));
 
   function scrollToItinerary() {
     if (!compact.matches) return;
@@ -704,11 +731,10 @@
 
   function switchPanel(open) {
     catalogOpen = open;
-    byId("route-tab").setAttribute("aria-pressed", String(!open));
-    byId("places-tab").setAttribute("aria-pressed", String(open));
+    updateNavigation();
     byId("route-panel").hidden = open;
     byId("places-panel").hidden = !open;
-    byId("planner").scrollTop = 0;
+    planner.scrollTop = 0;
     closePoint();
     if (open) renderCatalog();
     else {
@@ -732,8 +758,15 @@
     map.fit(catalogMatches.filter(onMap), 15.2);
   }
 
-  byId("route-tab").addEventListener("click", () => switchPanel(false));
-  byId("places-tab").addEventListener("click", () => switchPanel(true));
+  function showPlanner(places) {
+    setMobileMapView(false);
+    if (catalogOpen === places) return;
+    switchPanel(places);
+    if (compact.matches) window.scrollTo(0, 0);
+  }
+
+  routeTab.addEventListener("click", () => showPlanner(false));
+  placesTab.addEventListener("click", () => showPlanner(true));
   catalogSearch.addEventListener("input", () => {
     catalogLimit = 30;
     renderCatalog();
