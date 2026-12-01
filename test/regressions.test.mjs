@@ -78,7 +78,7 @@ test("the service worker uses the saved page on 503 and preserves other server r
   const handlers = new Map();
   const copy = new Response("Saved river page");
   let cached = copy;
-  let cacheName = "bangkok-rail-offline-v7";
+  let cacheName = "bangkok-rail-offline-v9";
   let network = new Response("Server error", { status: 503 });
   const navigator = { onLine: true, connection: { type: "wifi" } };
   const worker = createContext({
@@ -104,6 +104,6 @@ test("the service worker uses the saved page on 503 and preserves other server r
   assert.equal(await navigate(), network);
   navigator.connection.type = "cellular";
   assert.equal(await navigate(), network);
-  cacheName = "bangkok-rail-offline-v8";
+  cacheName = "bangkok-rail-offline-v10";
   assert.equal(await navigate(), copy);
 });

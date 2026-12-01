@@ -15,6 +15,7 @@
   const pluralRules = new Intl.PluralRules("ru");
   const plural = (count, one, few, many) => ({ one, few, many }[pluralRules.select(count)] ?? many);
   const compact = matchMedia("(max-width: 780px), (max-height: 480px) and (pointer: coarse)");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const form = byId("route-form");
   const itinerary = byId("itinerary");
   const examples = byId("examples");
@@ -41,6 +42,7 @@
   const viaTags = byId("via-tags");
   const viaLimit = byId("via-limit");
   const catalogSearch = byId("place-search");
+  const catalogTags = byId("catalog-tags");
   const catalogList = byId("catalog-list");
   const editor = byId("place-editor");
   const endpoints = { from: null, to: null };
@@ -69,6 +71,7 @@
   let catalogTag = null;
   let catalogMatches = [];
   let catalogLimit = 30;
+  let catalogAnimation;
   let editing = null;
   let draft = null;
 
@@ -140,7 +143,7 @@
 
   function scrollToItinerary() {
     if (!compact.matches) return;
-    const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    const behavior = reducedMotion.matches ? "auto" : "smooth";
     itinerary.scrollIntoView({ block: "start", behavior });
   }
 
@@ -702,13 +705,13 @@
     if (id) togglePin(placeById.get(id));
   });
 
-  function renderCatalog() {
+  function renderCatalog(animate = false) {
+    catalogAnimation?.cancel();
+    catalogAnimation = null;
     const day = today();
     catalogMatches = searchPlaces(catalogSearch.value, catalogTag);
     byId("catalog-count").textContent = catalogMatches.length
       ? `${catalogMatches.length} ${plural(catalogMatches.length, "место", "места", "мест")}` : "Места не найдены";
-    byId("catalog-tags").innerHTML = [{ id: "", label: "Все" }, ...tags]
-      .map(tag => tagButton(tag, tag.id === (catalogTag ?? ""))).join("");
     catalogList.innerHTML = catalogMatches.slice(0, catalogLimit).map(place => {
       const available = onMap(place) && canVisit(place, day);
       const selected = pinned.has(place);
@@ -731,6 +734,11 @@
     }).join("");
     byId("catalog-more").hidden = catalogLimit >= catalogMatches.length;
     updateMap();
+    if (animate && !reducedMotion.matches) {
+      catalogAnimation = catalogList.animate?.([{ opacity: .65 }, { opacity: 1 }], {
+        duration: 180, easing: "ease-out"
+      });
+    }
   }
 
   function switchPanel(open) {
@@ -775,15 +783,18 @@
     catalogLimit = 30;
     renderCatalog();
   });
-  byId("catalog-tags").addEventListener("click", event => {
+  catalogTags.innerHTML = [{ id: "", label: "Все" }, ...tags]
+    .map(tag => tagButton(tag, !tag.id)).join("");
+  catalogTags.addEventListener("click", event => {
     const button = event.target.closest("[data-tag]");
     if (!button) return;
     catalogTag = button.dataset.tag || null;
     catalogLimit = 30;
+    catalogTags.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+    button.setAttribute("aria-pressed", "true");
     closePoint();
-    renderCatalog();
+    renderCatalog(true);
     if (catalogTag) fitPlaces();
-    document.querySelector(`#catalog-tags [data-tag="${catalogTag ?? ""}"]`)?.focus({ preventScroll: true });
   });
   catalogList.addEventListener("click", event => {
     const button = event.target.closest("button");
