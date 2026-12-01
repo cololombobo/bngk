@@ -215,7 +215,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .section-nav::before { transition: transform .26s cubic-bezier(.22, .72, .24, 1); }
   .tag-button::before { transition: opacity .18s ease-out; }
   :where(button, .section-nav > a, .guide-button, .control, .guide-action):not(:disabled) {
     transition: scale .16s ease-out, background-color .18s ease-out, color .18s ease-out,
@@ -229,11 +228,16 @@
   :where(.build-button, .guide-button, .location-button, .site-menu-toggle, .map-chip, .map-fit, .control, .station-actions button):active:not(:disabled) {
     box-shadow: var(--glass-rim);
   }
-  :where(.planner-inner, .map-view .map, .river-intro, .river-controls, #line-diagram, #crossing-diagram, .guide-routes) {
+  .planner-inner { animation: glass-panel-in .28s cubic-bezier(.2, .72, .24, 1); }
+  :where(.map-view .map, .river-intro, .river-controls, #line-diagram, #crossing-diagram, .guide-routes) {
     animation: glass-content-in .2s ease-out;
   }
 }
 
 @keyframes glass-content-in {
   from { opacity: .65; }
+}
+
+@keyframes glass-panel-in {
+  from { opacity: .65; translate: 0 7px; }
 }

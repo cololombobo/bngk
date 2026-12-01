@@ -5,8 +5,10 @@
   const menu = document.getElementById("site-menu");
   const actions = document.getElementById("site-menu-actions");
   const compact = matchMedia("(max-width: 780px), (max-height: 480px) and (pointer: coarse)");
+  const isOpen = () => toggle.getAttribute("aria-expanded") === "true";
   const setOpen = open => {
-    menu.hidden = !open;
+    if (!open && menu.contains(document.activeElement)) toggle.focus({ preventScroll: true });
+    menu.toggleAttribute("inert", !open);
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Закрыть меню" : "Открыть меню");
   };
@@ -23,23 +25,22 @@
     }
   }
 
-  toggle.addEventListener("click", () => setOpen(menu.hidden));
+  toggle.addEventListener("click", () => setOpen(!isOpen()));
   menu.addEventListener("click", event => {
     if (!event.target.closest("a, button")) return;
+    if (document.activeElement === document.body) toggle.focus({ preventScroll: true });
     setOpen(false);
-    if (menu.contains(document.activeElement) || document.activeElement === document.body) {
-      toggle.focus({ preventScroll: true });
-    }
   });
   document.addEventListener("pointerdown", event => {
-    if (!menu.hidden && !menu.contains(event.target) && !toggle.contains(event.target)) setOpen(false);
+    if (isOpen() && !menu.contains(event.target) && !toggle.contains(event.target)) setOpen(false);
   });
   document.addEventListener("keydown", event => {
-    if (menu.hidden || event.key !== "Escape") return;
+    if (!isOpen() || event.key !== "Escape") return;
     event.stopImmediatePropagation();
-    setOpen(false);
     toggle.focus({ preventScroll: true });
+    setOpen(false);
   });
   placeActions();
+  menu.hidden = false;
   compact.addEventListener("change", placeActions);
 })();
